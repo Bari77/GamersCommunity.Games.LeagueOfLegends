@@ -14,17 +14,17 @@ namespace LeagueOfLegends.Tests.Integration;
 public class ConsumerCompositionTests
 {
     [Fact]
-    public async Task Contract_and_registered_services_match()
+    public async Task Manifest_and_registered_services_match()
     {
         using var host = await ConsumerProcess.BuildHostAsync();
         using var scope = host.Services.CreateScope();
         var services = scope.ServiceProvider.GetServices<IBusService>()
             .Select(s => (s.Type.ToString(), s.Resource)).ToList();
-        var contract = FederationContract.Load().Resources.Select(r => (r.Type, r.Name)).ToList();
+        var manifest = GameManifestFile.Load().Resources.Select(r => (r.Type.ToString(), r.Name)).ToList();
 
         Assert.Equal(services.Distinct(), services);
-        Assert.Empty(contract.Except(services));
-        Assert.Empty(services.Where(s => s.Item1 == nameof(BusServiceTypeEnum.DATA)).Except(contract));
+        Assert.Empty(manifest.Except(services));
+        Assert.Empty(services.Where(s => s.Item1 == nameof(BusServiceTypeEnum.DATA)).Except(manifest));
     }
 
     [Fact]

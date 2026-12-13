@@ -27,7 +27,7 @@ Pont identité shell ↔ microservice, fiche joueur publique (le joueur **est** 
 - [x] Remote federation (`leagueOfLegends`, port **4202**), route `/league-of-legends`
 - [x] ACL : alias `lol` → `admin_lol` / `moderator_lol`
 - [x] Profil public : section « Jeux » + `Players.Resolve`
-- [x] Contrats : `federation.contract.json` / OpenAPI — resources B à la place de `Items`
+- [x] Contrats : `game.json` / OpenAPI — resources B à la place de `Items`
 - [x] Front / compose / DevGateway : ports 4202 / 8083
 - [x] Purge démo (`Items`, widget notes)
 

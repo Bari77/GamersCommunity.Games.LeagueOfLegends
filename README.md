@@ -56,5 +56,5 @@ npm run start:api
 
 ## Shell integration
 
-See `contracts/federation.contract.json` and `contracts/openapi.yaml`.
+See `LeagueOfLegends.Consumer/game.json` and `contracts/openapi.yaml`.
 From Platform.Front: `npm run start:remote:lol` or `npm run dev:federation:lol`.

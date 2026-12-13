@@ -1,0 +1,25 @@
+{
+  "slug": "league-of-legends",
+  "title": "League Of Legends",
+  "genre": "MOBA",
+  "front": { "remote": "leagueOfLegends", "module": "./Routes", "export": "leagueOfLegendsRoutes", "logo": "favicon.png" },
+  "navigation": [
+    { "path": "/sheet", "label": { "en": "My profile", "fr": "Ma fiche" } },
+    { "path": "/search", "query": { "type": "teams" }, "activePrefix": "/teams", "label": { "en": "Teams", "fr": "Équipes" } },
+    { "path": "/search", "query": { "type": "players" }, "activePrefix": "/players", "label": { "en": "Players", "fr": "Joueurs" } }
+  ],
+  "search": { "path": "/search", "label": { "en": "Search a player or a team", "fr": "Rechercher un joueur ou une équipe" } },
+  "resources": [
+    { "name": "Health", "type": "INFRA", "public": ["Check"] },
+    { "name": "Players", "public": ["Get", "Resolve", "Options", "Search"], "private": ["Load", "Update"] },
+    { "name": "HomeFeed", "public": ["Get"] },
+    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create"] },
+    { "name": "Teams", "public": ["Get", "Search", "ListByPlayer"], "private": ["ListPostable", "Create", "Update", "SetRank", "SetRoster", "Kick", "Leave", "TransferCaptaincy", "Disband"] },
+    { "name": "TeamApplications", "private": ["Create", "ListMine", "Withdraw", "List", "Review"] },
+    { "name": "GamePosts", "public": ["ListTeamWall"], "private": ["Create", "ListPending", "Update", "Moderate", "Delete"] },
+    { "name": "TeamLinks", "public": ["List"], "private": ["Create", "Update", "Reorder", "Delete"] },
+    { "name": "PlayerPictures", "public": ["List"], "private": ["Create", "Update", "Delete"] },
+    { "name": "PlayerVideos", "public": ["List"], "private": ["Create", "Update", "Delete"] },
+    { "name": "PlayerStreams", "public": ["List"], "private": ["Create", "Update", "Delete"] }
+  ]
+}

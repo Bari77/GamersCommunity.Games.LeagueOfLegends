@@ -23,6 +23,7 @@
     <ProjectReference Include="..\LeagueOfLegends.Database\LeagueOfLegends.Database.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="game.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="appsettings.Development.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="appsettings.Docker.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="appsettings.LocalDocker.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>

@@ -1,3 +1,4 @@
+using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
 using GamersCommunity.Core.Platform;
@@ -40,6 +41,7 @@ public class Program
                     .WithScopedLifetime());
                 services.AddScoped<HealthService>();
                 services.AddHostedService<PlatformEventsSubscriber>();
+                services.AddGameRegistration(context.Configuration);
             },
             afterMigrate: async (db, sp, _) =>
             {

@@ -26,12 +26,12 @@ public class ConsumerTests(ConsumerFixture consumer)
         Assert.NotEqual(default, await consumer.SendAsync("Health", "Check", type: BusServiceTypeEnum.INFRA));
 
     [IntegrationFact]
-    public async Task Every_contract_action_is_handled()
+    public async Task Every_announced_action_is_handled()
     {
         var faults = new List<string>();
-        foreach (var resource in FederationContract.Load().Resources)
+        foreach (var resource in GameManifestFile.Load().Resources)
         {
-            foreach (var action in resource.Actions)
+            foreach (var action in resource.Public.Concat(resource.Private))
             {
                 try
                 {
@@ -41,7 +41,7 @@ public class ConsumerTests(ConsumerFixture consumer)
                         new { },
                         caller: Guid.NewGuid(),
                         publicId: Guid.NewGuid(),
-                        type: Enum.Parse<BusServiceTypeEnum>(resource.Type));
+                        type: resource.Type);
                 }
                 catch (RpcException ex) when (!FaultCodes.Contains(ex.Code))
                 {
