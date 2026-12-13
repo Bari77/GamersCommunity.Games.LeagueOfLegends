@@ -57,7 +57,7 @@ Pont identité shell ↔ microservice, fiche joueur publique (le joueur **est** 
 ## B4 — Home (rails)
 
 - [x] `HomeFeed.Get` : LFG, fiches (events : spec Events)
-- [x] Rail LFG + SignalR (`/hubs/lol-lfg`)
+- [x] Rail LFG + SignalR (`/hubs/lfg?game=leagueoflegends`)
 - [x] Hub `/league-of-legends` + accent CSS
 
 ## Gateway

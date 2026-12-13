@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Rabbit;
 using LeagueOfLegends.Consumer;
 using LeagueOfLegends.Consumer.Integration;
+using LeagueOfLegends.Consumer.Realtime;
 using Microsoft.Extensions.Options;
 using Serilog.Core;
 using Xunit;
@@ -35,6 +36,17 @@ public class GameManifestTests
         Assert.Contains($"\"{front.Module}\": \"./src/app/league-of-legends.routes.ts\"", federation, StringComparison.Ordinal);
         Assert.Contains($"export const {front.Export}: Routes", routes, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(root, "public", front.Logo)), $"public/{front.Logo} is missing.");
+    }
+
+    [Fact]
+    public void Names_itself_the_same_way_in_its_realtime_feed()
+    {
+        var id = GameManifestFile.Load().Id;
+        var environments = Path.Combine(FrontDirectory(), "src", "environments");
+
+        Assert.Equal(RealtimeGames.LeagueOfLegends, id);
+        Assert.All(Directory.GetFiles(environments, "*.ts"), file =>
+            Assert.Contains($"/hubs/lfg?game={id}\"", File.ReadAllText(file), StringComparison.Ordinal));
     }
 
     private static string FrontDirectory()
