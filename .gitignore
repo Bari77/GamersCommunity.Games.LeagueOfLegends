@@ -5,3 +5,7 @@ artifacts/
 **/*.user
 **/appsettings.json
 **/node_modules/
+
+# Test reports
+StrykerOutput/
+TestResults/
