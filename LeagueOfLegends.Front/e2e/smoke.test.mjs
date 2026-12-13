@@ -101,7 +101,7 @@ test("A player rewrites a presentation and opens the layout editor", async (t) =
     await page.getByRole("button", { name: "B", exact: true }).click();
     await page.getByRole("button", { name: "Save" }).click();
     await editor.waitFor({ state: "detached" });
-    assert.equal(await page.locator("strong", { hasText: "Reborn in the tests" }).count(), 1);
+    await page.locator("strong", { hasText: "Reborn in the tests" }).waitFor();
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page.locator("gridster.display-grid").waitFor();
