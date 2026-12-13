@@ -1,0 +1,160 @@
+using System.Text.Json;
+using GamersCommunity.Core.Exceptions;
+using Xunit;
+
+namespace LeagueOfLegends.Tests.Integration;
+
+/// <summary>
+/// Walks through the screens as two players would, so every query and write runs on SQL Server.
+/// </summary>
+[Collection(ConsumerCollection.Name)]
+public class TeamLifecycleTests(ConsumerFixture consumer)
+{
+    private const int MidLane = 3;
+    private const int JungleLane = 2;
+    private static int _nextUser = 100;
+
+    [IntegrationFact]
+    public async Task Player_sheet_is_saved_and_found()
+    {
+        var (caller, player) = await LoadPlayerAsync();
+
+        var sheet = await consumer.SendAsync("Players", "Update", new
+        {
+            gameName = "Hide on bush",
+            tagLine = "kr1",
+            idRegion = 4,
+            idPrimaryLane = MidLane,
+            secondaryLaneIds = new[] { JungleLane },
+            solo = new { tier = "challenger", lp = 1247 },
+            champions = new[] { new { idChampion = 2, kind = "main" } },
+            presentationIrl = "<p>Éowyn</p><script>x</script>",
+        }, caller, player);
+        Assert.Equal("KR1", sheet.GetProperty("tagLine").GetString());
+        Assert.Equal("<p>Éowyn</p>", sheet.GetProperty("presentationIrl").GetString());
+
+        var found = await consumer.SendAsync("Players", "Search", new
+        {
+            query = "Hide#KR1",
+            idRegion = 4,
+            idLane = MidLane,
+            minSoloTier = "diamond",
+            lookingForTeam = true,
+            beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
+            beforePublicId = Guid.NewGuid(),
+            take = 5,
+        });
+        Assert.Equal([player], Ids(found.GetProperty("items")));
+
+        var feed = await consumer.SendAsync("HomeFeed", "Get");
+        Assert.Contains(player, Ids(feed.GetProperty("latestPlayers")));
+        Assert.NotEqual(0, (await consumer.SendAsync("Players", "Options")).GetProperty("champions").GetArrayLength());
+    }
+
+    [IntegrationFact]
+    public async Task Player_media_follow_their_lifecycle()
+    {
+        var (caller, player) = await LoadPlayerAsync();
+
+        foreach (var resource in new[] { "PlayerPictures", "PlayerVideos", "PlayerStreams" })
+        {
+            var created = Id(await consumer.SendAsync(resource, "Create", new { url = "https://example.test/a", caption = "é", share = false }, caller));
+            Assert.Empty(Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player })));
+            await consumer.SendAsync(resource, "Update", new { share = true }, caller, created);
+            Assert.Equal([created], Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player })));
+            await consumer.SendAsync(resource, "Delete", null, caller, created);
+            Assert.Empty(Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player }, caller)));
+        }
+    }
+
+    [IntegrationFact]
+    public async Task Team_lives_from_creation_to_disband()
+    {
+        var (captain, captainId) = await LoadPlayerAsync();
+        var (recruit, recruitId) = await LoadPlayerAsync();
+        var created = await consumer.SendAsync("Teams", "Create", new { entitled = "Fellowship", tag = "fel" }, captain);
+        var team = Id(created);
+        Assert.Equal("captain", created.GetProperty("viewerRank").GetString());
+        Assert.Equal([team], Ids(await consumer.SendAsync("Teams", "ListPostable", caller: captain)));
+
+        // Application, then roster.
+        var application = Id(await consumer.SendAsync(
+            "TeamApplications", "Create", new { teamPublicId = team, message = "Hi", soughtRank = "player", idLane = JungleLane }, recruit));
+        Assert.Equal([application], Ids(await consumer.SendAsync("TeamApplications", "ListMine", caller: recruit)));
+        Assert.Equal([application], Ids(await consumer.SendAsync("TeamApplications", "List", new { teamPublicId = team }, captain)));
+        await consumer.SendAsync("TeamApplications", "Review", new { publicId = application, accept = true }, captain);
+        await consumer.SendAsync("Teams", "SetRoster", new { teamPublicId = team, playerPublicId = recruitId, idLane = MidLane, rosterKind = "main" }, captain);
+        var sheet = await consumer.SendAsync("Teams", "Get", publicId: team);
+        var member = Assert.Single(sheet.GetProperty("members").EnumerateArray(), m => m.GetProperty("playerPublicId").GetGuid() == recruitId);
+        Assert.Equal("main", member.GetProperty("rosterKind").GetString());
+        Assert.Equal("mid", member.GetProperty("laneCode").GetString());
+        Assert.Equal([team], Ids(await consumer.SendAsync("Teams", "ListByPlayer", new { playerPublicId = recruitId })));
+
+        var found = await consumer.SendAsync("Teams", "Search", new
+        {
+            query = "Fellow",
+            minMembers = 2,
+            idMissingLane = JungleLane,
+            openRoster = true,
+            beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
+            beforePublicId = Guid.NewGuid(),
+        });
+        Assert.Equal([team], Ids(found.GetProperty("items")));
+
+        // Wall: a player's post waits for the captain.
+        var post = Id(await consumer.SendAsync("GamePosts", "Create", new { teamPublicId = team, body = "<p>gg</p>" }, recruit));
+        Assert.Empty(Ids((await WallAsync(team)).GetProperty("items")));
+        Assert.Equal([post], Ids((await consumer.SendAsync("GamePosts", "ListPending", new { teamPublicId = team }, captain)).GetProperty("items")));
+        await consumer.SendAsync("GamePosts", "Moderate", new { publicId = post, approve = true }, captain);
+        Assert.Equal([post], Ids((await WallAsync(team)).GetProperty("items")));
+        await consumer.SendAsync("GamePosts", "Update", new { publicId = post, body = "<p>wp</p>" }, recruit);
+        await consumer.SendAsync("GamePosts", "Delete", new { publicId = post }, recruit);
+
+        // Links.
+        var first = Id(await consumer.SendAsync("TeamLinks", "Create", new { teamPublicId = team, url = "https://example.test/1", label = "One" }, captain));
+        var second = Id(await consumer.SendAsync("TeamLinks", "Create", new { teamPublicId = team, url = "https://example.test/2", label = "Two" }, captain));
+        await consumer.SendAsync("TeamLinks", "Reorder", new { teamPublicId = team, publicIds = new[] { second, first } }, captain);
+        await consumer.SendAsync("TeamLinks", "Update", new { label = "Deux" }, captain, second);
+        Assert.Equal([second, first], Ids(await consumer.SendAsync("TeamLinks", "List", new { teamPublicId = team })));
+        await consumer.SendAsync("TeamLinks", "Delete", null, captain, first);
+
+        // Recruitment ad, published to the realtime queue.
+        var ad = Id(await consumer.SendAsync("LfgAds", "Create", new { body = "Need a jungler", teamPublicId = team, idLane = JungleLane }, captain));
+        Assert.Contains(ad, Ids(await consumer.SendAsync("LfgAds", "ListRecent", new { kind = "team" })));
+        Assert.Contains(ad, Ids(await consumer.SendAsync("LfgAds", "ListBefore", new { kind = "team", beforeCreationDate = DateTime.UtcNow.AddMinutes(1), beforePublicId = Guid.NewGuid() })));
+        Assert.Equal([ad], Ids((await consumer.SendAsync("LfgAds", "Search", new { kind = "team", query = "jungler", idLane = JungleLane })).GetProperty("items")));
+
+        // Handover, departure, end.
+        await consumer.SendAsync("Teams", "Update", new { sentence = "Hello", tag = "FEL" }, captain, team);
+        await consumer.SendAsync("Teams", "TransferCaptaincy", new { teamPublicId = team, playerPublicId = recruitId }, captain);
+        await consumer.SendAsync("Teams", "SetRank", new { teamPublicId = team, playerPublicId = captainId, rank = "coach" }, recruit);
+        await consumer.SendAsync("Teams", "Leave", new { teamPublicId = team, playerPublicId = captainId }, captain);
+        await consumer.SendAsync("Teams", "Disband", new { teamPublicId = team, confirmation = $"Fellowship#{created.GetProperty("discriminator").GetString()}" }, recruit);
+        var gone = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Teams", "Get", publicId: team));
+        Assert.Equal("TEAM_NOT_FOUND", gone.Code);
+        Assert.Contains("Users.Sanctions", consumer.PlatformCalls);
+        Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
+    }
+
+    private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
+    {
+        var caller = Guid.NewGuid();
+        var sheet = await consumer.SendAsync(
+            "Players",
+            "Load",
+            new { platformUserId = Interlocked.Increment(ref _nextUser), platformUserPublicId = Guid.NewGuid() },
+            caller);
+        return (caller, Id(sheet));
+    }
+
+    private Task<JsonElement> WallAsync(Guid team) => consumer.SendAsync("GamePosts", "ListTeamWall", new
+    {
+        teamPublicId = team,
+        beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
+        beforePublicId = Guid.NewGuid(),
+    });
+
+    private static Guid Id(JsonElement item) => item.GetProperty("publicId").GetGuid();
+
+    private static Guid[] Ids(JsonElement items) => [.. items.EnumerateArray().Select(Id)];
+}
