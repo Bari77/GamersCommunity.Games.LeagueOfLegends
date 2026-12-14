@@ -58,3 +58,14 @@ npm run start:api
 
 See `LeagueOfLegends.Consumer/game.json` and `contracts/openapi.yaml`.
 From Platform.Front: `npm run start:remote:lol` or `npm run dev:federation:lol`.
+
+## Deploy
+
+A tag deploys the game's two images, `leagueoflegends-consumer` and `leagueoflegends-front` (`.github/workflows/cd.yml`):
+
+- `staging/x.y.z` → `:x.y.z-staging` and `:staging`, built with `LeagueOfLegends.Front/src/environments/environment.staging.ts`
+- `release/x.y.z` → `:x.y.z` and `:latest`, built with `environment.prod.ts`
+
+On the server, `deploy/compose.yml` adds both containers to an environment of the platform: the front answers under
+`https://<FRONT_HOST>/games/leagueoflegends`, which is the `FrontUrl` the consumer announces. See
+`GamersCommunity.Local/deploy/README.md` and `GamersCommunity.DevKit/docs/DEPLOYMENT.md`.
