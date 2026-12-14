@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Database.Seed;
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Events;
+using GamersCommunity.Core.Stats;
 using GamersCommunity.Core.Exceptions;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Seed;
@@ -55,6 +56,14 @@ public class ConsumerTests(ConsumerFixture consumer)
         }
 
         Assert.Empty(faults);
+    }
+
+    [IntegrationFact]
+    public async Task Dashboard_figures_answer()
+    {
+        var stats = await consumer.SendAsync(GameStatsBus.Resource, GameStatsBus.Action, type: BusServiceTypeEnum.INFRA);
+
+        Assert.Contains(stats.EnumerateArray(), s => s.GetProperty("key").GetString() == "players");
     }
 
     [IntegrationFact]

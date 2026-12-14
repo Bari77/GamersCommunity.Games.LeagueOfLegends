@@ -3,6 +3,7 @@ using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Services;
+using GamersCommunity.Core.Stats;
 using LeagueOfLegends.Consumer.Configuration;
 using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Services.Infra;
@@ -40,6 +41,7 @@ public class Program
                     .AsImplementedInterfaces()
                     .WithScopedLifetime());
                 services.AddScoped<HealthService>();
+                services.AddGameStats<GameStatsProvider>();
                 services.AddHostedService<PlatformEventsSubscriber>();
                 services.AddGameRegistration(context.Configuration);
             },
