@@ -696,18 +696,30 @@ export const handlers = [
         HttpResponse.json({
             items: [
                 { id: "platform", available: true },
-                { id: "worldofwarcraft", available: true },
+                { id: "othergame", available: true },
                 { id: "leagueoflegends", available: true },
             ],
         }),
     ),
     http.get(`${environment.apiUrl}/platform/games`, () =>
         HttpResponse.json([
-            { id: 1, title: "World Of Warcraft", urlValue: "/world-of-warcraft", picture: "world-of-warcraft" },
-            { id: 2, title: "League Of Legends", urlValue: "/league-of-legends", picture: "league-of-legends" },
+            {
+                id: 1,
+                title: "League Of Legends",
+                urlValue: "/league-of-legends",
+                logoUrl: `${location.origin}/favicon.png`,
+                front: { url: location.origin },
+            },
+            {
+                id: 2,
+                title: "Other Game",
+                urlValue: "/other-game",
+                logoUrl: `${location.origin}/favicon.png`,
+                front: { url: location.origin },
+            },
         ]),
     ),
-    http.post(gatewayUrl(environment.apiUrl, "worldofwarcraft", "Players", "actions", "Resolve"), () =>
+    http.post(gatewayUrl(environment.apiUrl, "othergame", "Players", "actions", "Resolve"), () =>
         HttpResponse.json({
             hasSheet: true,
             playerPublicId: "22222222-2222-2222-2222-222222222222",
