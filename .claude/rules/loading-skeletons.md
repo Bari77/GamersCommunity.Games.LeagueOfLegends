@@ -1,7 +1,6 @@
 ---
-description: États de chargement - garder la structure affichée et squelettiser la donnée
-globs: LeagueOfLegends.Front/src/**/*.{html,ts,scss}
-alwaysApply: false
+paths:
+  - "LeagueOfLegends.Front/src/**/*.{html,ts,scss}"
 ---
 
 # Chargement de données : squelette, jamais de disparition
