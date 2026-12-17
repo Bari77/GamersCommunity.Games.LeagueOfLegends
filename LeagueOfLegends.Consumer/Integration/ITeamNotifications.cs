@@ -1,0 +1,19 @@
+using LeagueOfLegends.Consumer.Models;
+
+namespace LeagueOfLegends.Consumer.Integration;
+
+/// <summary>
+/// Tells the players concerned about team applications, through the platform notification center. Never throws.
+/// </summary>
+public interface ITeamNotifications
+{
+    /// <summary>
+    /// Tells the team's staff and captain, who can review it, that someone applied.
+    /// </summary>
+    Task OnApplicationCreatedAsync(TeamApplicationDto application, int teamId, CancellationToken ct);
+
+    /// <summary>
+    /// Tells the applicant how their application was answered.
+    /// </summary>
+    Task OnApplicationReviewedAsync(TeamApplicationDto application, bool accepted, CancellationToken ct);
+}

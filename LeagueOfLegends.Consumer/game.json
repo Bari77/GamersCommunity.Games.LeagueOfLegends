@@ -21,5 +21,17 @@
     { "name": "PlayerPictures", "public": ["List"], "private": ["Create", "Update", "Delete"] },
     { "name": "PlayerVideos", "public": ["List"], "private": ["Create", "Update", "Delete"] },
     { "name": "PlayerStreams", "public": ["List"], "private": ["Create", "Update", "Delete"] }
+  ],
+  "notifications": [
+    {
+      "key": "team_application",
+      "label": { "en": "Applications to my teams", "fr": "Candidatures à mes équipes" },
+      "description": { "en": "Someone applies to a team you captain, coach or manage.", "fr": "Quelqu'un postule dans une équipe dont vous êtes capitaine, coach ou manager." }
+    },
+    {
+      "key": "team_application_reviewed",
+      "label": { "en": "Answers to my applications", "fr": "Réponses à mes candidatures" },
+      "description": { "en": "A team accepts or declines your application.", "fr": "Une équipe accepte ou refuse votre candidature." }
+    }
   ]
 }

@@ -28,7 +28,8 @@ Scrims et tournois, inscription par joueur, badges team dans le shell, notificat
 
 ## D3 — Notifications + badges shell
 
-- [ ] Publish notifications (candidature, event, post modéré)
+- [x] Publish notifications: applications (received, answered) through the platform notification center, kinds declared in `game.json`, per-game / per-kind preferences in the shell bell (Core 10.6.0)
+- [ ] Publish notifications: event, moderated post
 - [ ] Sync `UserGroupRole` à l’acceptation / kick / leave / disband / transfer
 - [ ] Profil public : badges team
 

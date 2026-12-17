@@ -35,6 +35,7 @@ public class Program
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
                 services.AddScoped<ITeamWhispers, TeamWhispers>();
+                services.AddScoped<ITeamNotifications, TeamNotifications>();
                 services.Scan(scan => scan
                     .FromAssembliesOf(typeof(AppSettings))
                     .AddClasses(c => c.AssignableTo<IBusService>())

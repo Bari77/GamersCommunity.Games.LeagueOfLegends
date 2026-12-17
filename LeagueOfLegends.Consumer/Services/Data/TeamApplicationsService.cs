@@ -17,7 +17,8 @@ namespace LeagueOfLegends.Consumer.Services.Data;
 public class TeamApplicationsService(
     LeagueOfLegendsDbContext context,
     IPlatformSanctionsClient sanctions,
-    ITeamWhispers whispers) : IBusService
+    ITeamWhispers whispers,
+    ITeamNotifications notifications) : IBusService
 {
     private const int MaxMessageLength = 1000;
     private readonly LeagueOfLegendsDbContext _context = context;
@@ -107,7 +108,9 @@ public class TeamApplicationsService(
 
         await _context.TeamApplications.AddAsync(application, ct);
         await _context.SaveChangesAsync(ct);
-        return await ToDtoAsync(application.Id, ct);
+        var created = await ToDtoAsync(application.Id, ct);
+        await notifications.OnApplicationCreatedAsync(created, team.Id, ct);
+        return created;
     }
 
     private async Task<List<TeamApplicationDto>> ListMineAsync(BusMessage message, CancellationToken ct)
@@ -206,7 +209,10 @@ public class TeamApplicationsService(
             var team = await _context.Teams.AsNoTracking().FirstAsync(t => t.Id == application.IdTeam, ct);
             await whispers.OnMemberJoinedAsync(team, application.IdPlayer, ct);
         }
-        return await ToDtoAsync(application.Id, ct);
+
+        var reviewed = await ToDtoAsync(application.Id, ct);
+        await notifications.OnApplicationReviewedAsync(reviewed, request.Accept, ct);
+        return reviewed;
     }
 
     private async Task<TeamApplicationDto> WithdrawAsync(BusMessage message, CancellationToken ct)
