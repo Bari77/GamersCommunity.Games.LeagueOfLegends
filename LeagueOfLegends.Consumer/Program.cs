@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
+using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Services;
 using GamersCommunity.Core.Stats;
@@ -46,6 +47,7 @@ public class Program
                 services.AddGameStats<GameStatsProvider>();
                 services.AddHostedService<PlatformEventsSubscriber>();
                 services.AddGameRegistration(context.Configuration);
+                services.AddOutbox<LeagueOfLegendsDbContext>();
             },
             afterMigrate: async (db, sp, _) =>
             {

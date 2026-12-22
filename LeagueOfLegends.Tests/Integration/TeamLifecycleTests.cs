@@ -135,8 +135,8 @@ public class TeamLifecycleTests(ConsumerFixture consumer)
         await consumer.SendAsync("Teams", "Disband", new { teamPublicId = team, confirmation = $"Fellowship#{created.GetProperty("discriminator").GetString()}" }, recruit);
         var gone = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Teams", "Get", publicId: team));
         Assert.Equal("TEAM_NOT_FOUND", gone.Code);
-        Assert.Contains("Users.Sanctions", consumer.PlatformCalls);
-        Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
+        Assert.Contains("Users.Sanctions", await consumer.PlatformCallsAsync());
+        Assert.Contains("Conversations.DELETE_GUILD", await consumer.PlatformCallsAsync());
     }
 
     [IntegrationFact]

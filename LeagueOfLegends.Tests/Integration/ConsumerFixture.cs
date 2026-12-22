@@ -1,8 +1,11 @@
 using System.Text.Json;
 using GamersCommunity.Core.Enums;
+using GamersCommunity.Core.Outbox;
+using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using LeagueOfLegends.Database.Context;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -18,6 +21,7 @@ public sealed class ConsumerFixture : IAsyncLifetime
 {
     private const string Queue = "leagueoflegends_queue";
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan OutboxTimeout = TimeSpan.FromSeconds(15);
     private ConsumerProcess? _process;
     private IHost? _host;
     private RabbitRpcClient? _rpc;
@@ -26,9 +30,24 @@ public sealed class ConsumerFixture : IAsyncLifetime
     public IServiceProvider Services => _host!.Services;
 
     /// <summary>
-    /// Actions the consumer asked Platform for, as <c>Resource.Action</c>.
+    /// Actions the consumer asked Platform for so far, as <c>Resource.Action</c>. Waits for the outbox to be sent and for
+    /// the stub to take it.
     /// </summary>
-    public IReadOnlyCollection<string> PlatformCalls => _platform!.Calls;
+    public async Task<IReadOnlyCollection<string>> PlatformCallsAsync()
+    {
+        var deadline = DateTime.UtcNow + OutboxTimeout;
+        while (await CountOutboxAsync() > 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The outbox was not sent.");
+            await Task.Delay(50);
+        }
+
+        // Handled after what the outbox sent, since the stub takes writes one by one.
+        await _rpc!.CallAsync(
+            PlatformQueues.Default,
+            JsonSafe.Serialize(new BusMessage { Type = BusServiceTypeEnum.DATA, Resource = "Conversations", Action = "BARRIER" }));
+        return _platform!.Calls;
+    }
 
     public RabbitMQSettings Broker { get; } = new()
     {
@@ -105,5 +124,11 @@ public sealed class ConsumerFixture : IAsyncLifetime
 
         using var document = JsonDocument.Parse(answer);
         return document.RootElement.Clone();
+    }
+
+    private async Task<int> CountOutboxAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<LeagueOfLegendsDbContext>().Set<OutboxMessage>().CountAsync();
     }
 }

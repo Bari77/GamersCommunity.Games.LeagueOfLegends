@@ -1,3 +1,4 @@
+using GamersCommunity.Core.Outbox;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,6 +52,8 @@ public partial class LeagueOfLegendsDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.AddOutbox();
+
         modelBuilder.Entity<PlatformUserSnapshot>(entity =>
         {
             entity.ToTable("PlatformUserSnapshot");
