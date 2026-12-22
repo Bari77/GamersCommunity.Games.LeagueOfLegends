@@ -5,7 +5,7 @@ using GamersCommunity.Core.Services;
 
 namespace LeagueOfLegends.Tests.Integration;
 
-internal sealed class PlatformStubService(string resource, ConcurrentQueue<string> calls, string answer) : IBusService
+internal sealed class PlatformStubService(string resource, ConcurrentQueue<string> calls, Func<BusMessage, string> answer) : IBusService
 {
     public BusServiceTypeEnum Type => BusServiceTypeEnum.DATA;
 
@@ -14,6 +14,6 @@ internal sealed class PlatformStubService(string resource, ConcurrentQueue<strin
     public Task<string> HandleAsync(BusMessage message, CancellationToken ct = default)
     {
         calls.Enqueue($"{message.Resource}.{message.Action}");
-        return Task.FromResult(answer);
+        return Task.FromResult(answer(message));
     }
 }

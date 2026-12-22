@@ -1,5 +1,8 @@
 using System.Text.Json;
 using GamersCommunity.Core.Exceptions;
+using LeagueOfLegends.Database.Context;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace LeagueOfLegends.Tests.Integration;
@@ -136,6 +139,25 @@ public class TeamLifecycleTests(ConsumerFixture consumer)
         Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
     }
 
+    [IntegrationFact]
+    public async Task A_player_cannot_take_the_account_of_another()
+    {
+        var (victim, attacker) = (Guid.NewGuid(), Guid.NewGuid());
+        var claim = new { platformUserId = 1, platformUserPublicId = PlatformStub.UserOf(victim) };
+
+        var stolen = await consumer.SendAsync("Players", "Load", claim, attacker);
+        Assert.Equal(PlatformStub.UserOf(attacker), PlatformUser(stolen));
+
+        // A sheet linked to the wrong account before the check existed gives it back to its owner, sheet or not.
+        await LinkAsync(attacker, PlatformStub.UserOf(victim));
+        Assert.Equal(PlatformStub.UserOf(victim), PlatformUser(await consumer.SendAsync("Players", "Load", claim, victim)));
+        Assert.Equal(PlatformStub.UserOf(attacker), PlatformUser(await consumer.SendAsync("Players", "Load", claim, attacker)));
+
+        await LinkAsync(victim, null);
+        await LinkAsync(attacker, PlatformStub.UserOf(victim));
+        Assert.Equal(PlatformStub.UserOf(victim), PlatformUser(await consumer.SendAsync("Players", "Load", claim, victim)));
+    }
+
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
     {
         var caller = Guid.NewGuid();
@@ -153,6 +175,16 @@ public class TeamLifecycleTests(ConsumerFixture consumer)
         beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
         beforePublicId = Guid.NewGuid(),
     });
+
+    private async Task LinkAsync(Guid caller, Guid? platformUser)
+    {
+        await using var scope = consumer.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<LeagueOfLegendsDbContext>().Players
+            .Where(p => p.IdKeycloak == caller)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PlatformUserPublicId, platformUser));
+    }
+
+    private static Guid PlatformUser(JsonElement sheet) => sheet.GetProperty("platformUserPublicId").GetGuid();
 
     private static Guid Id(JsonElement item) => item.GetProperty("publicId").GetGuid();
 

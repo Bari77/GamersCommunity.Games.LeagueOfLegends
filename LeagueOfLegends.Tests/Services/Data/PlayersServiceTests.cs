@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Rabbit;
+using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Services.Data;
 using LeagueOfLegends.Database.Models;
 using Xunit;
@@ -11,12 +12,13 @@ public class PlayersServiceTests
 {
     private static readonly Guid KeycloakId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static readonly Guid PlatformPublicId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly FakeIdentities Platform = new(PlatformPublicId);
 
     [Fact]
     public async Task Resolve_ReturnsNoSheet_WhenPlayerMissing()
     {
         await using var context = FakeDataset.CreateContext();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var json = await svc.HandleAsync(ResolveMessage());
 
@@ -28,7 +30,7 @@ public class PlayersServiceTests
     public async Task Load_CreatesSheet_ThenResolveFindsIt()
     {
         await using var context = FakeDataset.CreateContext();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var created = await svc.HandleAsync(LoadMessage());
         Assert.Contains(PlatformPublicId.ToString(), created, StringComparison.OrdinalIgnoreCase);
@@ -39,11 +41,36 @@ public class PlayersServiceTests
     }
 
     [Fact]
+    public async Task Load_LinksTheVerifiedAccount_NotTheOneSent()
+    {
+        await using var context = FakeDataset.CreateContext();
+        var verified = Guid.NewGuid();
+
+        var sheet = await new PlayersService(context, new FakeIdentities(verified)).HandleAsync(LoadMessage());
+
+        Assert.Contains(verified.ToString(), sheet, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(PlatformPublicId.ToString(), sheet, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Load_LeavesTheSheetUnlinked_UntilPlatformAnswers()
+    {
+        await using var context = FakeDataset.CreateContext();
+
+        await new PlayersService(context, new FakeIdentities(null)).HandleAsync(LoadMessage());
+        Assert.Null(Assert.Single(context.Players).PlatformUserPublicId);
+
+        await new PlayersService(context, Platform).HandleAsync(LoadMessage());
+        await new PlayersService(context, new FakeIdentities(null)).HandleAsync(LoadMessage());
+        Assert.Equal(PlatformPublicId, Assert.Single(context.Players).PlatformUserPublicId);
+    }
+
+    [Fact]
     public async Task Get_ReturnsSheetByPublicId()
     {
         await using var context = FakeDataset.CreateContext();
         var player = await SeedPlayerAsync(context);
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var json = await svc.HandleAsync(new BusMessage
         {
@@ -62,7 +89,7 @@ public class PlayersServiceTests
     {
         await using var context = FakeDataset.CreateContext();
         var player = await SeedPlayerAsync(context);
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var json = await svc.HandleAsync(new BusMessage
         {
@@ -93,7 +120,7 @@ public class PlayersServiceTests
             ModificationDate = DateTime.UtcNow,
         });
         await context.SaveChangesAsync();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => svc.HandleAsync(new BusMessage
         {
@@ -110,7 +137,7 @@ public class PlayersServiceTests
     public async Task Options_ReturnsCatalog()
     {
         await using var context = FakeDataset.CreateContext();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var json = await svc.HandleAsync(new BusMessage
         {
@@ -130,7 +157,7 @@ public class PlayersServiceTests
     {
         await using var context = FakeDataset.CreateContext();
         var player = await SeedPlayerAsync(context);
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var json = await svc.HandleAsync(new BusMessage
         {
@@ -183,7 +210,7 @@ public class PlayersServiceTests
             ModificationDate = DateTime.UtcNow,
         });
         await context.SaveChangesAsync();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var error = await Assert.ThrowsAsync<BadRequestException>(() => svc.HandleAsync(new BusMessage
         {
@@ -203,7 +230,7 @@ public class PlayersServiceTests
     {
         await using var context = FakeDataset.CreateContext();
         var player = await SeedPlayerAsync(context);
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         var error = await Assert.ThrowsAsync<BadRequestException>(() => svc.HandleAsync(new BusMessage
         {
@@ -222,7 +249,7 @@ public class PlayersServiceTests
     public async Task Load_RequiresAuthenticatedCaller()
     {
         await using var context = FakeDataset.CreateContext();
-        var svc = new PlayersService(context);
+        var svc = new PlayersService(context, Platform);
 
         await Assert.ThrowsAsync<UnauthorizedException>(() => svc.HandleAsync(new BusMessage
         {
@@ -272,5 +299,10 @@ public class PlayersServiceTests
         });
         await context.SaveChangesAsync();
         return player;
+    }
+
+    private sealed class FakeIdentities(Guid? user) : IPlatformIdentityClient
+    {
+        public Task<Guid?> FindUserPublicIdAsync(BusMessage message, CancellationToken ct) => Task.FromResult(user);
     }
 }

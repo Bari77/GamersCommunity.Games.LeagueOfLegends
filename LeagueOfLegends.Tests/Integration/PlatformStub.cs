@@ -18,15 +18,25 @@ internal sealed class PlatformStub : IAsyncDisposable
     {
         var router = new BusRouter(
         [
-            new PlatformStubService("Users", _calls, """{"banned":false,"activeMute":null}"""),
-            new PlatformStubService("Friends", _calls, """{"areFriends":true}"""),
-            new PlatformStubService("Conversations", _calls, "true"),
+            new PlatformStubService("Users", _calls, m => $$"""{"userPublicId":"{{UserOf(Guid.Parse(m.Caller!.Subject!))}}","banned":false,"activeMute":null}"""),
+            new PlatformStubService("Friends", _calls, _ => """{"areFriends":true}"""),
+            new PlatformStubService("Conversations", _calls, _ => "true"),
         ]);
         _listening = new PlatformStubConsumer(Options.Create(broker), router) { QUEUE = PlatformQueues.Default }
             .StartListeningAsync(_stop.Token);
     }
 
     public IReadOnlyCollection<string> Calls => _calls;
+
+    /// <summary>
+    /// Platform account of a caller: another id than the token subject, as in production.
+    /// </summary>
+    public static Guid UserOf(Guid caller)
+    {
+        var bytes = caller.ToByteArray();
+        bytes[0] ^= 0xFF;
+        return new Guid(bytes);
+    }
 
     public async ValueTask DisposeAsync()
     {

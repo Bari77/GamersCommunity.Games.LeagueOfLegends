@@ -6,6 +6,7 @@ using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Security;
 using LeagueOfLegends.Database.Context;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LeagueOfLegends.Consumer.Services.Data;
 
-public class PlayersService(LeagueOfLegendsDbContext context) : IBusService
+public class PlayersService(LeagueOfLegendsDbContext context, IPlatformIdentityClient identities) : IBusService
 {
     private const int MaxLayoutLength = 32000;
     private const int MaxPresentationLength = 4000;
@@ -182,38 +183,7 @@ public class PlayersService(LeagueOfLegendsDbContext context) : IBusService
 
     private async Task<PlayerSheetDto> LoadAsync(BusMessage message, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<PlayerLoadRequest>(message.Data);
-        if (request.PlatformUserId <= 0 || request.PlatformUserPublicId == Guid.Empty)
-            throw new BadRequestException("INVALID_PLATFORM_USER", "Platform user identity is required");
-
-        var idKeycloak = CallerAuth.RequireKeycloakId(message);
-        var player = await context.Players.FirstOrDefaultAsync(p => p.IdKeycloak == idKeycloak, ct);
-
-        if (player is null)
-        {
-            player = new Player
-            {
-                PublicId = Guid.NewGuid(),
-                IdKeycloak = idKeycloak,
-                PlatformUserPublicId = request.PlatformUserPublicId,
-                IdUser = request.PlatformUserId,
-                CreationDate = DateTime.UtcNow,
-                ModificationDate = DateTime.UtcNow,
-            };
-            await context.Players.AddAsync(player, ct);
-            await context.SaveChangesAsync(ct);
-        }
-        else if (player.PlatformUserPublicId != request.PlatformUserPublicId || player.IdUser != request.PlatformUserId)
-        {
-            player.PlatformUserPublicId = request.PlatformUserPublicId;
-            player.IdUser = request.PlatformUserId;
-            player.ModificationDate = DateTime.UtcNow;
-            await context.SaveChangesAsync(ct);
-        }
-
+        var player = await PlayerAccounts.GetOrCreateAsync(context, identities, message, ct);
         return await ToSheetDtoAsync(player.Id, ct);
     }
 

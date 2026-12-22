@@ -6,7 +6,7 @@ Pont identité shell ↔ microservice, fiche joueur publique (le joueur **est** 
 
 - **Clé publique fiche** : `Player.PublicId` (GUID), pas l’id shell.
 - **Lien depuis le profil public** : `/users/:platformPublicId` → `Players.Resolve` → `/league-of-legends/players/:playerPublicId`.
-- **Identité** : `Player.IdKeycloak` + `Player.PlatformUserPublicId` (index uniques), `IdUser` renseigné au `Load`. Snapshot déjà câblé (`platform_events_leagueoflegends`).
+- **Identité** : `Player.IdKeycloak` + `Player.PlatformUserPublicId` (index uniques), vérifié auprès de Platform au `Load` (action `Users/Sanctions`) : l'identité envoyée par le front est ignorée. `IdUser` n'est plus renseigné. Snapshot déjà câblé (`platform_events_leagueoflegends`).
 - **Pas d’entité `Summoner`** : le joueur **est** l’invocateur. Le rôle joué est `Champion` + `Lane`.
 - **Riot ID** : `GameName` + `TagLine` sur `Player`, uniques **par région**. Saisie manuelle — pas d’API Riot.
 - **Lane prioritaire** : exactement une (`Player.IdPrimaryLane`).
