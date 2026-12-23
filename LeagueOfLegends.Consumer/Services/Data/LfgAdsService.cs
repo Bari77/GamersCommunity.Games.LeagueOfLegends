@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Realtime;
 using GamersCommunity.Core.Serialization;
@@ -182,7 +183,7 @@ public class LfgAdsService(
         if (body.Length > MaxBodyLength)
             throw new BadRequestException("VALIDATION", "Message is too long");
 
-        var player = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var player = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await sanctions.EnsureCanPublishAsync(message, ct);
         var postedAt = DateTime.UtcNow;
 

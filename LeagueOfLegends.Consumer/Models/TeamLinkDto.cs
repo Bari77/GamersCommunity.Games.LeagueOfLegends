@@ -1,11 +1,8 @@
+using GamersCommunity.Core.Links;
+
 namespace LeagueOfLegends.Consumer.Models;
 
-public sealed class TeamLinkDto
+public sealed class TeamLinkDto : LinkDto
 {
-    public Guid PublicId { get; init; }
     public Guid TeamPublicId { get; init; }
-    public string Url { get; init; } = "";
-    public string Label { get; init; } = "";
-    public string? Icon { get; init; }
-    public int Position { get; init; }
 }

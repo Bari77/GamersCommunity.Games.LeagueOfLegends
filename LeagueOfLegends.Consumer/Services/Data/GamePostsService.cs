@@ -2,6 +2,7 @@ using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -80,7 +81,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<TeamWallRequest>(message.Data);
         var teamId = await RequireTeamIdAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, teamId, caller.Id, TeamRankCodes.Coach, ct);
 
         var take = request.Take is > 0 and <= MaxTake ? request.Take : 20;
@@ -96,7 +97,7 @@ public class GamePostsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<GamePostCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await sanctions.EnsureCanPublishAsync(message, ct);
         var teamId = await RequireTeamIdAsync(request.TeamPublicId, ct);
         var standing = await TeamAuth.RequireStandingAsync(_context, teamId, caller.Id, TeamRankCodes.Player, ct);
@@ -135,7 +136,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostUpdateRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         if (post.IdPlayer != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Only the author can edit this post");
 
@@ -164,7 +165,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostModerateRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, post.IdTeam, caller.Id, TeamRankCodes.Coach, ct);
 
         var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
@@ -189,7 +190,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostTargetRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         if (post.IdPlayer != caller.Id)
             await TeamAuth.RequireStandingAsync(_context, post.IdTeam, caller.Id, TeamRankCodes.Coach, ct);
 

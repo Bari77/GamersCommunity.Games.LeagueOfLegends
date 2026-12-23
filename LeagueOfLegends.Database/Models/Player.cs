@@ -1,8 +1,8 @@
-using GamersCommunity.Core.Database;
+using GamersCommunity.Core.Players;
 
 namespace LeagueOfLegends.Database.Models;
 
-public class Player : IKeyTable
+public class Player : IGamePlayer
 {
     public int Id { get; set; }
 

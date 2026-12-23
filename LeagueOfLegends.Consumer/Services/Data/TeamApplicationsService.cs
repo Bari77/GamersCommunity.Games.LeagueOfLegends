@@ -2,6 +2,7 @@ using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -55,7 +56,7 @@ public class TeamApplicationsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<TeamApplicationCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await sanctions.EnsureCanPublishAsync(message, ct);
         var text = (RichHtml.SanitizeRequired(request.Message) ?? "").Trim();
         if (text.Length == 0)
@@ -115,7 +116,7 @@ public class TeamApplicationsService(
 
     private async Task<List<TeamApplicationDto>> ListMineAsync(BusMessage message, CancellationToken ct)
     {
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         return await Project(_context.TeamApplications.AsNoTracking()
                 .Where(a => a.IdPlayer == caller.Id)
                 .OrderByDescending(a => a.CreationDate))
@@ -132,7 +133,7 @@ public class TeamApplicationsService(
             .FirstOrDefaultAsync(t => t.PublicId == request.TeamPublicId, ct)
             ?? throw new NotFoundException("TEAM_NOT_FOUND", "Team not found");
 
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Coach, ct);
 
         var status = string.IsNullOrWhiteSpace(request.Status)
@@ -152,7 +153,7 @@ public class TeamApplicationsService(
 
         var request = ConsumerParamParser.ToObject<TeamApplicationReviewRequest>(message.Data);
         var application = await RequirePendingAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, application.IdTeam, caller.Id, TeamRankCodes.Coach, ct);
 
         var now = DateTime.UtcNow;
@@ -222,7 +223,7 @@ public class TeamApplicationsService(
 
         var request = ConsumerParamParser.ToObject<TeamApplicationTargetRequest>(message.Data);
         var application = await RequirePendingAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         if (application.IdPlayer != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Cannot withdraw another player's application");
 
