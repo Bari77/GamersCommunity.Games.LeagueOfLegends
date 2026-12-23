@@ -3,6 +3,7 @@
     [pending]="store.pending()"
     [canPublish]="canPublish()"
     [canModerate]="canModerate()"
+    [canDeleteAny]="membership.isModerator()"
     [playerPublicId]="playerPublicId()"
     [loading]="store.loading()"
     [loadingPending]="store.loadingPending()"

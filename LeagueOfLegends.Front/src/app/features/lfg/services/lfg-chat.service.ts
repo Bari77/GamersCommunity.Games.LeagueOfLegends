@@ -1,5 +1,6 @@
 import { Injectable } from "@angular/core";
 import { LfgMessageDto } from "@features/lfg/dto/lfg-message.dto";
+import { LfgMessageTargetRequestDto } from "@features/lfg/dto/lfg-message-target-request.dto";
 import { ListLfgBeforeRequestDto } from "@features/lfg/dto/list-lfg-before-request.dto";
 import { CreateLfgMessageRequestDto } from "@features/lfg/dto/create-lfg-message-request.dto";
 import { LfgKind, LfgMessage } from "@features/lfg/models/lfg-message.model";
@@ -30,5 +31,16 @@ export class LfgChatService extends BaseService {
 
     public send(data: CreateLfgMessageRequestDto): Observable<LfgMessage> {
         return this.post<LfgMessageDto, LfgMessage>(LfgMessage, "actions/Create", data);
+    }
+
+    /** For the author, and the moderators of the site and of the game. */
+    public remove(publicId: string): Observable<LfgMessageTargetRequestDto> {
+        const payload: LfgMessageTargetRequestDto = { publicId };
+        return this.http.post<LfgMessageTargetRequestDto>(this.getURL("actions/Delete"), payload);
+    }
+
+    public report(publicId: string): Observable<LfgMessageTargetRequestDto> {
+        const payload: LfgMessageTargetRequestDto = { publicId };
+        return this.http.post<LfgMessageTargetRequestDto>(this.getURL("actions/Report"), payload);
     }
 }

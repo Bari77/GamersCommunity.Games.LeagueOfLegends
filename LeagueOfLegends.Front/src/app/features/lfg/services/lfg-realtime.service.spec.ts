@@ -1,6 +1,7 @@
 import { fakeAsync, flushMicrotasks, TestBed, tick } from "@angular/core/testing";
 import * as signalR from "@microsoft/signalr";
 import { LFG_CONNECT_TIMEOUT_MS, LfgRealtimeService } from "./lfg-realtime.service";
+import { LfgRealtimeHandler } from "./lfg-realtime-handler";
 
 class FakeConnection {
     public state = signalR.HubConnectionState.Disconnected;
@@ -33,8 +34,8 @@ class FakeConnection {
 describe("LfgRealtimeService", () => {
     let service: LfgRealtimeService;
     let connections: FakeConnection[];
-    const first = (): void => {};
-    const second = (): void => {};
+    const first: LfgRealtimeHandler = { created: (): void => {}, deleted: (): void => {} };
+    const second: LfgRealtimeHandler = { created: (): void => {}, deleted: (): void => {} };
 
     beforeEach(() => {
         connections = [];

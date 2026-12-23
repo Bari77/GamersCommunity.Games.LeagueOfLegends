@@ -2,9 +2,16 @@
     "lol": {
         "home": {
             "lfg": {
+                "actions": "Actions",
                 "bodyPlaceholder": "Saisissez un message…",
+                "cancel": "Annuler",
+                "confirm": "Confirmer",
+                "confirmDelete": "Supprimer ?",
+                "confirmReport": "Signaler ?",
                 "cooldown": "Veuillez patienter",
                 "cooldownHint": " avant de publier à nouveau.",
+                "delete": "Supprimer",
+                "deleted": "Message supprimé par un modérateur",
                 "empty": "Aucun message pour le moment. Dites bonjour !",
                 "error": {
                     "banned": "Votre compte est banni.",
@@ -22,7 +29,9 @@
                 "realtime": {
                     "connecting": "Connexion en cours…",
                     "offline": "Les mises à jour en direct sont indisponibles. Les nouveaux messages peuvent apparaître avec du retard."
-                }
+                },
+                "report": "Signaler",
+                "reported": "Signalé"
             },
             "players": {
                 "empty": "Aucune fiche joueur pour le moment.",

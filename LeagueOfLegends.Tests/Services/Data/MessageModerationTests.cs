@@ -1,15 +1,18 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
+using GamersCommunity.Core.Moderation;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Realtime;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Realtime;
 using LeagueOfLegends.Consumer.Services.Data;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog.Core;
 using Xunit;
 
@@ -18,7 +21,7 @@ namespace LeagueOfLegends.Tests.Services.Data;
 /// <summary>
 /// Who may take a message off the team walls and the public chats.
 /// </summary>
-public sealed class MessageModerationTests : IPlatformModeratorsClient, IRealtimeEventPublisher, IDisposable
+public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatformReportsClient, IPlatformSanctionsClient, IRealtimeEventPublisher, IDisposable
 {
     private const int Author = 1;
     private const int Staff = 2;
@@ -28,12 +31,14 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IRealtim
     private static readonly Guid Moderator = Guid.NewGuid();
     private static readonly Guid Post = Guid.NewGuid();
     private static readonly Guid Ad = Guid.NewGuid();
+    private static readonly Guid AuthorAccount = Guid.NewGuid();
 
     private readonly LeagueOfLegendsDbContext _context = new(
         new DbContextOptionsBuilder<LeagueOfLegendsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     private readonly List<object> _published = [];
     private string? _askedGame;
+    private (Guid Author, string Source, string Body, string? Link)? _report;
 
     public MessageModerationTests()
     {
@@ -42,7 +47,7 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IRealtim
         AddMember(Author, TeamRankCodes.Player);
         AddMember(Staff, TeamRankCodes.Coach);
         AddMember(Member, TeamRankCodes.Player);
-        _context.Players.Add(new Player { Id = Stranger, IdKeycloak = KeycloakOf(Stranger) });
+        _context.Players.Add(new Player { Id = Stranger, IdKeycloak = KeycloakOf(Stranger), PlatformUserPublicId = Guid.NewGuid() });
         _context.GamePosts.Add(new GamePost { Id = 1, PublicId = Post, IdPlayer = Author, IdTeam = 1, Body = "insult" });
         _context.LfgAds.Add(new LfgAd
         {
@@ -67,6 +72,15 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IRealtim
             ? Task.CompletedTask
             : throw new ForbiddenException("FORBIDDEN", "Moderator role required");
     }
+
+    Task IPlatformReportsClient.ReportMessageAsync(
+        BusMessage message, Guid authorPlatformUserPublicId, string source, string body, string? linkUrl, CancellationToken ct)
+    {
+        _report = (authorPlatformUserPublicId, source, body, linkUrl);
+        return Task.CompletedTask;
+    }
+
+    Task IPlatformSanctionsClient.EnsureCanPublishAsync(BusMessage message, CancellationToken ct) => Task.CompletedTask;
 
     Task IRealtimeEventPublisher.PublishAsync<T>(T payload, CancellationToken ct)
     {
@@ -127,24 +141,94 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IRealtim
         Assert.Empty(_published);
     }
 
+    [Fact]
+    public async Task The_chat_shows_that_a_message_was_deleted_without_its_text_or_author()
+    {
+        await DeleteAdAsync(Moderator);
+
+        var shown = Assert.Single(await ListAsync());
+
+        Assert.True(shown.IsDeleted);
+        Assert.Equal(Ad, shown.PublicId);
+        Assert.Equal(("", "", Guid.Empty, Guid.Empty), (shown.Body, shown.SenderNickname, shown.PlayerPublicId, shown.PlatformUserPublicId));
+    }
+
+    [Fact]
+    public async Task An_author_withdraws_a_chat_message_without_a_trace_nor_a_new_turn()
+    {
+        await DeleteAdAsync(KeycloakOf(Author));
+
+        Assert.Null(_askedGame);
+        Assert.Empty(await ListAsync());
+        Assert.False(Assert.Single(_context.LfgAds).IsActive);
+        Assert.True(Assert.IsType<LfgMessageDeletedRealtimeEvent>(Assert.Single(_published)).Message.ByAuthor);
+    }
+
+    [Fact]
+    public async Task A_report_quotes_the_stored_message_and_names_its_author()
+    {
+        await SendAsync(Ads(), Ad, KeycloakOf(Stranger), "Report");
+
+        Assert.Equal((AuthorAccount, "League of Legends chat", "insult", "/league-of-legends"), _report);
+        await DeleteAdAsync(Moderator);
+        await Assert.ThrowsAsync<NotFoundException>(() => SendAsync(Ads(), Ad, KeycloakOf(Stranger), "Report"));
+    }
+
+    [Fact]
+    public async Task A_message_breaking_the_rules_is_neither_stored_nor_published()
+    {
+        await RefusedAsync("quelle salope", "MESSAGE_BLOCKED_WORD");
+        await RefusedAsync("https://evil.example", "MESSAGE_LINK");
+
+        await PostAsync("LF guild");
+        _context.LfgAds.Single(a => a.Body == "LF guild").CreationDate = DateTime.UtcNow.AddMinutes(-10);
+        await _context.SaveChangesAsync();
+        _published.Clear();
+
+        await RefusedAsync("lf GUILD !", "MESSAGE_REPEATED");
+        await PostAsync("LF raid");
+
+        async Task RefusedAsync(string body, string code)
+        {
+            Assert.Equal(code, (await Assert.ThrowsAsync<BadRequestException>(() => PostAsync(body))).Code);
+            Assert.DoesNotContain(_context.LfgAds, a => a.Body == body);
+            Assert.Empty(_published);
+        }
+    }
+
     private static Guid KeycloakOf(int player) => new(player, 0, 0, new byte[8]);
 
     private Task DeletePostAsync(Guid caller) => SendAsync(new GamePostsService(_context, null!, this, Logger.None), Post, caller);
 
-    private Task DeleteAdAsync(Guid caller) => SendAsync(new LfgAdsService(_context, this, null!, this, Logger.None), Ad, caller);
+    private Task DeleteAdAsync(Guid caller) => SendAsync(Ads(), Ad, caller);
 
-    private static Task<string> SendAsync(IBusService service, Guid publicId, Guid caller) => service.HandleAsync(new BusMessage
+    private LfgAdsService Ads() => new(
+        _context, this, this, this, this, new MessageRules(Options.Create(new MessageRulesOptions())), Logger.None);
+
+    private Task PostAsync(string body) => Ads().HandleAsync(new BusMessage
+    {
+        Type = BusServiceTypeEnum.DATA,
+        Resource = "LfgAds",
+        Action = "Create",
+        Data = JsonSafe.Serialize(new { body }),
+        Caller = new CallerIdentity { Subject = KeycloakOf(Stranger).ToString() },
+    });
+
+    private async Task<List<LfgAdSummaryDto>> ListAsync() => JsonSafe.Deserialize<List<LfgAdSummaryDto>>(
+        await Ads().HandleAsync(new BusMessage { Type = BusServiceTypeEnum.DATA, Resource = "LfgAds", Action = "ListRecent" }))!;
+
+    private static Task<string> SendAsync(IBusService service, Guid publicId, Guid caller, string action = "Delete") => service.HandleAsync(new BusMessage
     {
         Type = BusServiceTypeEnum.DATA,
         Resource = service.Resource,
-        Action = "Delete",
+        Action = action,
         Data = JsonSafe.Serialize(new { publicId }),
         Caller = new CallerIdentity { Subject = caller.ToString() },
     });
 
     private void AddMember(int id, string rank)
     {
-        _context.Players.Add(new Player { Id = id, IdKeycloak = KeycloakOf(id) });
+        _context.Players.Add(new Player { Id = id, IdKeycloak = KeycloakOf(id), PlatformUserPublicId = id == Author ? AuthorAccount : Guid.NewGuid() });
         _context.TeamMembers.Add(new TeamMember
         {
             Id = id,

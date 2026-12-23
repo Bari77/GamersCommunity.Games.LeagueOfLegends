@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
+using GamersCommunity.Core.Moderation;
 using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Services;
@@ -35,6 +36,9 @@ public class Program
                 services.AddOptions<AppSettings>().Bind(context.Configuration.GetSection("AppSettings")).ValidateOnStart();
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
+                services.AddMessageRules(
+                    context.Configuration,
+                    "leagueoflegends.com", "riotgames.com", "op.gg", "u.gg", "dpm.lol", "leagueofgraphs.com");
                 services.AddScoped<ITeamWhispers, TeamWhispers>();
                 services.AddScoped<ITeamNotifications, TeamNotifications>();
                 services.Scan(scan => scan

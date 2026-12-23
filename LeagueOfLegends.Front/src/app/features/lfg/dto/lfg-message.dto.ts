@@ -6,6 +6,8 @@ export interface LfgMessageDto {
     senderDiscriminator: string;
     creationDate: string;
     expiresAt: string;
+    /** Such a message comes without its text or its author. */
+    isDeleted?: boolean;
     playerPublicId: string;
     platformUserPublicId: string;
     senderAvatarUrl?: string;

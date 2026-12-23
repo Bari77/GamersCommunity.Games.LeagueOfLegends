@@ -45,6 +45,15 @@ export class LfgChatComponent implements OnInit, OnDestroy {
         login: $localize`:@@lol.home.lfg.login:Log in`,
         loginHint: $localize`:@@lol.home.lfg.loginHint: to join the global LFG chat.`,
         loginHref: "/users/login",
+        actions: $localize`:@@lol.home.lfg.actions:Actions`,
+        delete: $localize`:@@lol.home.lfg.delete:Delete`,
+        report: $localize`:@@lol.home.lfg.report:Report`,
+        reported: $localize`:@@lol.home.lfg.reported:Reported`,
+        confirmDelete: $localize`:@@lol.home.lfg.confirmDelete:Delete?`,
+        confirmReport: $localize`:@@lol.home.lfg.confirmReport:Report?`,
+        confirm: $localize`:@@lol.home.lfg.confirm:Confirm`,
+        cancel: $localize`:@@lol.home.lfg.cancel:Cancel`,
+        deleted: $localize`:@@lol.home.lfg.deleted:Message deleted by a moderator`,
     };
 
     protected readonly title = computed(() =>
@@ -149,6 +158,8 @@ export class LfgChatComponent implements OnInit, OnDestroy {
             handleLabel: message.handleLabel(),
             initial: message.initial(),
             isMine: message.isMine(sessionId, playerId),
+            isDeleted: message.isDeleted,
+            isReported: this.store.isReported(message.publicId),
             avatarUrl: message.isTeamAd() ? null : this.messageAvatar(message) || null,
             metaParts: metaParts.length ? metaParts : undefined,
             senderLink,

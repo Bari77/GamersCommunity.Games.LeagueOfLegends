@@ -65,9 +65,11 @@ Gouvernance d’équipe MOBA, mur modéré par le staff, LFG live sur l’accuei
 | TeamApplications | —                              | Create, ListMine, Withdraw, List, Review                                                  |
 | GamePosts        | ListTeamWall                   | Create, ListPending, Update, Moderate, Delete                                             |
 | TeamLinks        | List                           | Create, Update, Reorder, Delete                                                           |
-| LfgAds           | ListRecent, ListBefore, Search | Create, Delete                                                                            |
+| LfgAds           | ListRecent, ListBefore, Search | Create, Delete, Report                                                                    |
 
 `Users.Sanctions` reste hors table de routage.
+
+Tchats publics : `LfgAds.Create` refuse un mot interdit, un lien vers un site inconnu ou un message répété (`MESSAGE_BLOCKED_WORD`, `MESSAGE_LINK`, `MESSAGE_REPEATED` ; listes dans `IMessageRules` de Core, complétées par la section de configuration `MessageRules`). `LfgAds.Report` envoie le message dans la file de signalements de la Platform. Un message supprimé par un modérateur reste dans le fil avec `isDeleted`, sans texte ni auteur ; supprimé par son auteur, il disparaît, et le délai entre deux messages court toujours.
 
 ## Matrice de permissions
 

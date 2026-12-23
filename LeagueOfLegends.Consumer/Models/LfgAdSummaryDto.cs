@@ -7,6 +7,11 @@ public sealed class LfgAdSummaryDto
     public string Body { get; init; } = "";
     public DateTime CreationDate { get; init; }
     public DateTime ExpiresAt { get; init; }
+
+    /// <summary>
+    /// Taken off by a moderator: the chats keep its place, without its text or its author.
+    /// </summary>
+    public bool IsDeleted { get; init; }
     public Guid PlayerPublicId { get; init; }
     public Guid PlatformUserPublicId { get; init; }
     public string SenderNickname { get; init; } = "";

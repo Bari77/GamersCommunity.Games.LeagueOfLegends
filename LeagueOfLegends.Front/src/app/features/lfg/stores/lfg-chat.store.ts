@@ -6,10 +6,17 @@ import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { LfgChatService } from "@features/lfg/services/lfg-chat.service";
 import { PostableTeamsService } from "@features/lfg/services/postable-teams.service";
 import { LFG_CONNECT_TIMEOUT_MS, LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
+import { LfgRealtimeHandler } from "@features/lfg/services/lfg-realtime-handler";
 import { firstValueFrom } from "rxjs";
 
 const PAGE_SIZE = 50;
 const POST_COOLDOWN_MS = 3 * 60 * 1000;
+const MESSAGE_GONE = "LFG_AD_NOT_FOUND";
+
+/** The Gateway answers every refusal of a game with the same status: only the code tells them apart. */
+function errorCode(err: unknown): string | undefined {
+    return (err as { error?: { Code?: string } })?.error?.Code;
+}
 
 @Injectable()
 export class LfgChatStore {
@@ -32,6 +39,12 @@ export class LfgChatStore {
 
     public readonly session = computed(() => this.membership.session());
     public readonly playerPublicId = computed(() => this.membership.playerPublicId());
+    /** Moderators may delete any message, even without a player sheet. */
+    public readonly canDelete = computed(() => this.membership.isModerator());
+    /** Any account may report, even without a player sheet. */
+    public readonly canReport = computed(() => this.membership.isAuthenticated());
+    /** A refused message, handed back to its author. */
+    public readonly draft = computed(() => this.$draft());
     public readonly isMuted = computed(() => this.session()?.activeMute != null);
 
     /** Posting an ad ties it to a player sheet, so a visitor without one may only read. */
@@ -61,12 +74,14 @@ export class LfgChatStore {
     );
 
     private kind: LfgKind = "player";
-    private realtimeHandler: ((message: LfgMessage) => void) | null = null;
+    private realtimeHandler: LfgRealtimeHandler | null = null;
 
     private readonly chat = inject(LfgChatService);
     private readonly teams = inject(PostableTeamsService);
     private readonly membership = inject(GameMembershipStore);
     private readonly realtime = inject(LfgRealtimeService);
+    /** Messages deleted while this page is open, and whether their author did it. */
+    private readonly takenOff = new Map<string, boolean>();
     private cooldownTimer: ReturnType<typeof setInterval> | null = null;
     private readonly $messages = signal<LfgMessage[]>([]);
     private readonly $loading = signal(true);
@@ -75,6 +90,8 @@ export class LfgChatStore {
     private readonly $hasMore = signal(true);
     private readonly $posting = signal(false);
     private readonly $publishError = signal<string | null>(null);
+    private readonly $draft = signal("");
+    private readonly $reported = signal<ReadonlySet<string>>(new Set());
     private readonly $cooldownUntil = signal(0);
     private readonly $cooldownSeconds = signal(0);
     private readonly $postableTeams = signal<PostableTeam[]>([]);
@@ -85,10 +102,13 @@ export class LfgChatStore {
         this.$loading.set(true);
         this.$overdue.set(false);
         // Both threads share one hub, so each store keeps only what belongs to its kind.
-        this.realtimeHandler = (message): void => {
-            if (message.kind === this.kind) {
-                this.appendMessage(message);
-            }
+        this.realtimeHandler = {
+            created: (message): void => {
+                if (message.kind === this.kind) {
+                    this.appendMessage(message);
+                }
+            },
+            deleted: (publicId, byAuthor): void => this.takeOff(publicId, byAuthor),
         };
         void this.realtime.connect(this.realtimeHandler);
         const deadline = setTimeout(() => this.$overdue.set(true), LFG_CONNECT_TIMEOUT_MS);
@@ -97,7 +117,9 @@ export class LfgChatStore {
             const messages = await firstValueFrom(this.chat.listRecent(kind));
             // The hub may already have delivered messages published after this page was read.
             const listed = new Set(messages.map((message) => message.publicId));
-            this.$messages.update((live) => [...messages, ...live.filter((message) => !listed.has(message.publicId))]);
+            this.$messages.update((live) =>
+                this.withoutTakenOff([...messages, ...live.filter((message) => !listed.has(message.publicId))]),
+            );
             this.$hasMore.set(messages.length >= PAGE_SIZE);
             this.syncCooldownFromMessages(messages);
         } finally {
@@ -113,6 +135,7 @@ export class LfgChatStore {
         }
 
         this.$posting.set(true);
+        this.$draft.set("");
         this.$publishError.set(null);
         try {
             const teamPublicId = this.$postingAs();
@@ -125,18 +148,46 @@ export class LfgChatStore {
             this.$cooldownUntil.set(Date.now() + POST_COOLDOWN_MS);
             this.startCooldownTicker();
         } catch (err: unknown) {
-            const code = (err as { error?: { Code?: string } })?.error?.Code;
+            this.$draft.set(trimmed);
+            const code = errorCode(err);
             if (code === "COOLDOWN") {
                 this.$cooldownUntil.set(Date.now() + POST_COOLDOWN_MS);
                 this.startCooldownTicker();
             } else if (code === "MUTED" || code === "BANNED" || code === "SANCTIONS_UNAVAILABLE") {
                 this.$publishError.set(code);
-            } else {
+            } else if (!code?.startsWith("MESSAGE_")) {
+                // The shell explains what the chat rules refused.
                 this.$publishError.set(code ?? "UNKNOWN");
             }
             throw err;
         } finally {
             this.$posting.set(false);
+        }
+    }
+
+    /** A refusal is shown by the shell, and the message then stays in the thread. */
+    public async remove(publicId: string): Promise<void> {
+        const target = this.$messages().find((message) => message.publicId === publicId);
+        const byAuthor = target?.isMine(this.session()?.publicId, this.playerPublicId()) ?? false;
+        try {
+            await firstValueFrom(this.chat.remove(publicId));
+            this.takeOff(publicId, byAuthor);
+        } catch (err: unknown) {
+            this.dropIfGone(publicId, err);
+        }
+    }
+
+    public isReported(publicId: string): boolean {
+        return this.$reported().has(publicId);
+    }
+
+    /** The shell confirms a report, or shows why it failed. */
+    public async report(publicId: string): Promise<void> {
+        try {
+            await firstValueFrom(this.chat.report(publicId));
+            this.$reported.update((current) => new Set(current).add(publicId));
+        } catch (err: unknown) {
+            this.dropIfGone(publicId, err);
         }
     }
 
@@ -157,7 +208,7 @@ export class LfgChatStore {
 
             const known = new Set(current.map((item) => item.publicId));
             const older = page.filter((item) => !known.has(item.publicId));
-            this.$messages.set([...older, ...current]);
+            this.$messages.update((latest) => this.withoutTakenOff([...older, ...latest]));
             this.$hasMore.set(page.length >= PAGE_SIZE);
             return older.length > 0;
         } finally {
@@ -207,6 +258,26 @@ export class LfgChatStore {
         const teams = await firstValueFrom(this.teams.listPostable());
         this.$postableTeams.set(teams);
         this.$postingAs.set(teams.length === 1 ? teams[0].publicId : null);
+    }
+
+    /** A message withdrawn by its author disappears; one deleted by a moderator leaves a card. */
+    private takeOff(publicId: string, byAuthor: boolean): void {
+        this.takenOff.set(publicId, byAuthor);
+        this.$messages.update((current) => this.withoutTakenOff(current));
+    }
+
+    /** Also covers a page read just before a deletion that the hub announced first. */
+    private withoutTakenOff(messages: LfgMessage[]): LfgMessage[] {
+        return messages
+            .filter((message) => this.takenOff.get(message.publicId) !== true)
+            .map((message) => (this.takenOff.has(message.publicId) ? message.asDeleted() : message));
+    }
+
+    /** Someone else took it off first, and this page missed it: nothing tells who. */
+    private dropIfGone(publicId: string, err: unknown): void {
+        if (errorCode(err) === MESSAGE_GONE) {
+            this.takeOff(publicId, true);
+        }
     }
 
     private appendMessage(message: LfgMessage): void {

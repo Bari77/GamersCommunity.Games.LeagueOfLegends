@@ -113,3 +113,80 @@ test("A player rewrites a presentation and opens the layout editor", async (t) =
     await page.locator("gridster.display-grid").waitFor();
     assert.deepEqual(page.errors, []);
 });
+
+/** Opens the menu of a chat message and picks an entry; the menu lives outside the message. */
+async function pickInMenu(page, message, entry) {
+    await message.getByRole("button", { name: /^Actions/ }).click();
+    await page.locator("nb-popover").getByRole("button", { name: entry }).click();
+}
+
+test("Only a moderator can delete the messages of a public chat", async (t) => {
+    const player = await open(t, "en-US/league-of-legends");
+    await player
+        .locator("gc-lfg-chat article", { hasText: "Jungle main LF duo mid" })
+        .getByRole("button", { name: /^Actions/ })
+        .click();
+    await player.locator("nb-popover").getByRole("button", { name: "Report" }).waitFor();
+    assert.equal(await player.locator("nb-popover").getByRole("button", { name: "Delete" }).count(), 0);
+
+    const page = await open(t, "en-US/league-of-legends?moderator");
+    const message = page.locator("gc-lfg-chat article", { hasText: "Jungle main LF duo mid" });
+    await pickInMenu(page, message, "Delete");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.locator("nb-popover").waitFor({ state: "detached" });
+    await pickInMenu(page, message, "Delete");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await message.waitFor({ state: "detached" });
+    await page.locator("gc-lfg-chat").getByText("Message deleted by a moderator").waitFor();
+    assert.deepEqual(page.errors, []);
+});
+
+test("A player reports a chat message, once", async (t) => {
+    const page = await open(t, "en-US/league-of-legends");
+    const message = page.locator("gc-lfg-chat article", { hasText: "Jungle main LF duo mid" });
+    await pickInMenu(page, message, "Report");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.locator("nb-popover").waitFor({ state: "detached" });
+    await message.getByRole("button", { name: /^Actions/ }).click();
+    assert.equal(await page.locator("nb-popover").getByRole("button", { name: "Reported" }).isDisabled(), true);
+    assert.deepEqual(page.errors, []);
+});
+
+test("A player deletes their own chat message, which leaves no trace", async (t) => {
+    const page = await open(t, "en-US/league-of-legends");
+    const chat = page.locator("gc-lfg-chat").first();
+    await chat.locator("nb-chat-form input").fill("Posted by mistake");
+    await chat.locator("nb-chat-form input").press("Enter");
+    const message = chat.locator("article", { hasText: "Posted by mistake" });
+    await message.getByRole("button", { name: /^Actions/ }).click();
+    assert.equal(await page.locator("nb-popover").getByRole("button", { name: "Report" }).count(), 0);
+    await page.locator("nb-popover").getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await message.waitFor({ state: "detached" });
+    assert.equal(await chat.getByText("Message deleted by a moderator").count(), 0);
+    assert.deepEqual(page.errors, []);
+});
+
+test("A refused message goes back to the composer", async (t) => {
+    const page = await open(t, "en-US/league-of-legends");
+    const chat = page.locator("gc-lfg-chat").first();
+    const composer = chat.locator("nb-chat-form input");
+    await composer.fill("https://evil.example");
+    const refused = page.waitForResponse((response) => response.url().endsWith("/LfgAds/actions/Create"));
+    await composer.press("Enter");
+    await refused;
+    await page.waitForFunction(() => document.querySelector("nb-chat-form input")?.value === "https://evil.example");
+    assert.equal(await chat.locator("article", { hasText: "evil.example" }).count(), 0);
+});
+
+test("A moderator deletes a post from the wall of a team they are not in", async (t) => {
+    const page = await open(t, "en-US/league-of-legends/search?type=teams&moderator");
+
+    await page.getByRole("link", { name: /^Silent Ward#/ }).click();
+    await page.getByRole("button", { name: "Wall" }).click();
+    const post = page.locator("gc-entity-wall li", { hasText: "Tryout custom games Thursday" });
+    await post.getByRole("button", { name: "Delete" }).click();
+    await post.waitFor({ state: "detached" });
+    assert.equal(await page.getByText("Awaiting review").count(), 0);
+    assert.deepEqual(page.errors, []);
+});

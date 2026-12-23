@@ -12,9 +12,15 @@
     [showPosterPicker]="isTeamRecruitment() && store.canPost()"
     [posterOptions]="posterOptions()"
     [selectedPosterId]="store.postingAs()"
+    [canDelete]="store.canDelete()"
+    [canDeleteOwn]="true"
+    [canReport]="store.canReport()"
+    [draft]="store.draft()"
     [labels]="labels"
     (send)="onSend($event)"
     (requestOlder)="onRequestOlder()"
+    (removeClick)="store.remove($event.publicId)"
+    (reportClick)="store.report($event.publicId)"
     (selectPoster)="store.selectTeam($event)"
 >
     @if (store.publishError(); as code) {

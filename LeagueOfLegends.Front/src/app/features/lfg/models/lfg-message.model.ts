@@ -24,6 +24,7 @@ export class LfgMessage {
         public teamName: string | null,
         public teamDiscriminator: string | null,
         public teamTag: string | null,
+        public isDeleted = false,
     ) {}
 
     public static fromDto(dto: LfgMessageDto): LfgMessage {
@@ -44,6 +45,7 @@ export class LfgMessage {
             dto.teamName ?? null,
             dto.teamDiscriminator ?? null,
             dto.teamTag ?? null,
+            dto.isDeleted ?? false,
         );
     }
 
@@ -59,6 +61,11 @@ export class LfgMessage {
         return this.isTeamAd()
             ? `${this.teamName}#${this.teamDiscriminator}`
             : `${this.senderNickname}#${this.senderDiscriminator}`;
+    }
+
+    /** The same place in the thread, with nothing left to read. Its author still waits for the cooldown. */
+    public asDeleted(): LfgMessage {
+        return Object.assign(Object.create(LfgMessage.prototype) as LfgMessage, this, { body: "", isDeleted: true });
     }
 
     public initial(): string {

@@ -579,8 +579,19 @@ export const handlers = [
         return HttpResponse.json(filterLfgByKind(body.kind));
     }),
     http.post(`${lfgAdsUrl}/actions/ListBefore`, () => HttpResponse.json([])),
+    http.post(`${lfgAdsUrl}/actions/Delete`, async ({ request }) => {
+        const { publicId } = (await request.json()) as { publicId: string };
+        lfgMessages = lfgMessages.map((item) =>
+            item.publicId === publicId ? { ...item, body: "", isDeleted: true } : item,
+        );
+        return HttpResponse.json({ publicId });
+    }),
+    http.post(`${lfgAdsUrl}/actions/Report`, async ({ request }) => HttpResponse.json(await request.json())),
     http.post(`${lfgAdsUrl}/actions/Create`, async ({ request }) => {
         const body = (await request.json()) as CreateLfgMessageRequestDto;
+        if (body.body.includes("://")) {
+            return HttpResponse.json({ Code: "MESSAGE_LINK" }, { status: 500 });
+        }
         const team =
             body.teamPublicId != null
                 ? (teams.find((item) => item.publicId === body.teamPublicId) ??
@@ -769,6 +780,7 @@ export const handlers = [
             nickname: session.nickname,
             discriminator: session.discriminator,
             avatarUrl: mockPlayerSheet.avatarUrl,
+            siteRoles: new URLSearchParams(location.search).has("moderator") ? ["moderator"] : [],
             activeMute: null,
         });
     }),

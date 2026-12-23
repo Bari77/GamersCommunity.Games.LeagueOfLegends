@@ -5,6 +5,7 @@ import {
     EntityWallEditDirective,
     EntityWallLabels,
 } from "@gamerscommunity-dev/gc-widgets";
+import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { TeamPostFormComponent } from "@features/teams/components/team-post-form/team-post-form.component";
 import { GamePost } from "@features/teams/models/game-post.model";
 import { TeamWallStore } from "@features/teams/stores/team-wall.store";
@@ -25,6 +26,7 @@ export class TeamWallComponent implements OnInit {
     public readonly playerPublicId = input<string | null>(null);
     public readonly moderated = output<void>();
 
+    protected readonly membership = inject(GameMembershipStore);
     protected readonly store = inject(TeamWallStore);
     protected readonly queuedNotice = signal(false);
     protected readonly labels: EntityWallLabels = {

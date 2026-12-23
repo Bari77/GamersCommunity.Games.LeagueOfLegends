@@ -2,9 +2,16 @@
     "lol": {
         "home": {
             "lfg": {
+                "actions": "Actions",
                 "bodyPlaceholder": "Type a message…",
+                "cancel": "Cancel",
+                "confirm": "Confirm",
+                "confirmDelete": "Delete?",
+                "confirmReport": "Report?",
                 "cooldown": "Please wait",
                 "cooldownHint": " before posting again.",
+                "delete": "Delete",
+                "deleted": "Message deleted by a moderator",
                 "empty": "No messages yet. Say hello!",
                 "error": {
                     "banned": "Your account is banned.",
@@ -22,7 +29,9 @@
                 "realtime": {
                     "connecting": "Connecting…",
                     "offline": "Live updates are unavailable. New messages may appear with a delay."
-                }
+                },
+                "report": "Report",
+                "reported": "Reported"
             },
             "players": {
                 "empty": "No player sheets yet.",
