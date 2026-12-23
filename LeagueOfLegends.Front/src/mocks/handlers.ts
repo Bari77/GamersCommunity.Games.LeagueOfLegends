@@ -1,5 +1,5 @@
-import { gatewayUrl } from "@bari77/gc-msw";
-import { PlayerMediaCreateRequestDto, PlayerMediaDto, PlayerMediaListRequestDto } from "@bari77/gc-sdk";
+import { gatewayUrl } from "@gamerscommunity-dev/gc-msw";
+import { PlayerMediaCreateRequestDto, PlayerMediaDto, PlayerMediaListRequestDto } from "@gamerscommunity-dev/gc-sdk";
 import { PlayerUpdateRequestDto } from "@features/players/dto/player-update-request.dto";
 import { PlayerLoadRequestDto } from "@features/players/dto/player-load-request.dto";
 import { TeamApplicationTargetRequestDto } from "@features/teams/dto/team-application-target-request.dto";

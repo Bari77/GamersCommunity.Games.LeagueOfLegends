@@ -85,7 +85,13 @@ test("The remote exposes its routes and shares Angular as a singleton", async ()
         entry.exposes.map((e) => e.key),
         ["./Routes"],
     );
-    for (const name of ["@angular/core", "@angular/common", "@angular/router", "@nebular/theme", "@bari77/gc-ui"]) {
+    for (const name of [
+        "@angular/core",
+        "@angular/common",
+        "@angular/router",
+        "@nebular/theme",
+        "@gamerscommunity-dev/gc-ui",
+    ]) {
         const shared = entry.shared.find((s) => s.packageName === name);
         assert.ok(shared?.singleton, `${name} is not shared as a singleton`);
     }

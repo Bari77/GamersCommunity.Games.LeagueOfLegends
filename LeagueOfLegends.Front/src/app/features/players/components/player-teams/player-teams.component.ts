@@ -1,6 +1,6 @@
 import { Component, inject, input, resource } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { SkeletonComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { PlayerTeam } from "@features/teams/models/player-team.model";
 import { TeamsService } from "@features/teams/services/teams.service";

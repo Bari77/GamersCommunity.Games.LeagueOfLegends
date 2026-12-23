@@ -1,5 +1,5 @@
 import { Component, effect, input, output, signal, untracked } from "@angular/core";
-import { isRichHtmlBlank, RichContentComponent, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichContentComponent, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { NbButtonModule } from "@nebular/theme";
 
 @Component({

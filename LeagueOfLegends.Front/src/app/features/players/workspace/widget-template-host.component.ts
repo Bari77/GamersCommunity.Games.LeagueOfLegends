@@ -1,7 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, input, output } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { MediaGalleryComponent, TwitchEmbedComponent, WidgetDefDirective } from "@bari77/gc-widgets";
+import { MediaGalleryComponent, TwitchEmbedComponent, WidgetDefDirective } from "@gamerscommunity-dev/gc-widgets";
 import { MediaAdminComponent } from "@features/media/components/media-admin/media-admin.component";
 import { MediaManagerComponent } from "@features/media/components/media-manager/media-manager.component";
 import { ChampionBoardComponent } from "@features/players/components/champion-board/champion-board.component";

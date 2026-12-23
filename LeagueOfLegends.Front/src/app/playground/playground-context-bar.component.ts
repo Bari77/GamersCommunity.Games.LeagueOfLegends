@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from "@angular/router";
-import { BreadcrumbComponent } from "@bari77/gc-ui";
+import { BreadcrumbComponent } from "@gamerscommunity-dev/gc-ui";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { NbFormFieldModule, NbIconModule, NbInputModule } from "@nebular/theme";
 import { GameLink } from "./game-link.model";

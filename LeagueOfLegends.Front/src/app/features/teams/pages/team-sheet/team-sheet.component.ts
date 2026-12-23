@@ -1,13 +1,13 @@
 import { Component, computed, effect, inject, input, OnInit, resource, signal, untracked } from "@angular/core";
 import { Router } from "@angular/router";
-import { SkeletonComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import {
     bindWorkspacePageQuery,
     parseWorkspace,
     serializeWorkspace,
     WidgetWorkspace,
     WidgetWorkspaceComponent,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import defaultLayout from "../../../../../../config/team/workspace.default.json";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";

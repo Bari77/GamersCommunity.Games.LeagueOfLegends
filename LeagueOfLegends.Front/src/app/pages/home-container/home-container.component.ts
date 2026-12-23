@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from "@angular/core";
-import { DecisionPromptComponent, SkeletonComponent, SkeletonTextComponent } from "@bari77/gc-ui";
+import { DecisionPromptComponent, SkeletonComponent, SkeletonTextComponent } from "@gamerscommunity-dev/gc-ui";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { HomeLatestPlayersComponent } from "@features/home/components/home-latest-players/home-latest-players.component";
 import { HomeLatestTeamsComponent } from "@features/home/components/home-latest-teams/home-latest-teams.component";

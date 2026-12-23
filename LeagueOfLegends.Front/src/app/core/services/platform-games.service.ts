@@ -1,1 +1,1 @@
-export { PlatformGamesService, type PlatformGame } from "@bari77/gc-sdk";
+export { PlatformGamesService, type PlatformGame } from "@gamerscommunity-dev/gc-sdk";

@@ -14,7 +14,7 @@ Pont identité shell ↔ microservice, fiche joueur publique (le joueur **est** 
 - **Champions** : catalogue seedé (`Champion.Code` stable). Association via `PlayerChampion.Kind` = `main` / `pool` / `learning`. Snapshot statique — pas de Data Dragon live.
 - **Rang saisi à la main** : Solo/Duo et Flex optionnels (`tier` + `division` + `lp`). Pas de sync ranked.
 - **Régions** au minimum : `euw`, `eune`, `na`, `kr`.
-- **Widgets** : `@bari77/gc-widgets`, `Player.LayoutJson` opaque. Widget `roles` (lanes + pool).
+- **Widgets** : `@gamerscommunity-dev/gc-widgets`, `Player.LayoutJson` opaque. Widget `roles` (lanes + pool).
 - **Médias profil** : URL uniquement, `Share` pour la visibilité publique.
 - **Mute LFG** : bannière shell déjà en place ; enforcement Consumer dans spec Teams.
 - **Ports** : Front **4202**. DevGateway **8083**.

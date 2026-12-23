@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { isRichHtmlBlank, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { CatalogItem } from "@features/players/models/player.model";
 import { APPLICATION_PENDING } from "@features/teams/models/team-application.model";
 import { TEAM_RANK_COACH, TEAM_RANK_MANAGER, TEAM_RANK_PLAYER } from "@features/teams/models/team.model";

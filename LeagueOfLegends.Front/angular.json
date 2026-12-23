@@ -64,7 +64,7 @@
                         "assets": [{ "glob": "**/*", "input": "public" }],
                         "styles": [
                             "node_modules/@nebular/theme/styles/prebuilt/cosmic.css",
-                            "node_modules/@bari77/gc-theme/src/global.scss",
+                            "node_modules/@gamerscommunity-dev/gc-theme/src/global.scss",
                             "src/styles.scss"
                         ]
                     }
@@ -80,7 +80,7 @@
                         "assets": [{ "glob": "**/*", "input": "public" }],
                         "styles": [
                             "node_modules/@nebular/theme/styles/prebuilt/cosmic.css",
-                            "node_modules/@bari77/gc-theme/src/global.scss",
+                            "node_modules/@gamerscommunity-dev/gc-theme/src/global.scss",
                             "src/styles.scss"
                         ],
                         "polyfills": ["zone.js", "@angular/localize/init", "es-module-shims"]
@@ -139,10 +139,10 @@
                         "port": 4202,
                         "prebundle": {
                             "exclude": [
-                                "@bari77/gc-playground",
-                                "@bari77/gc-sdk",
-                                "@bari77/gc-msw",
-                                "@bari77/gc-widgets"
+                                "@gamerscommunity-dev/gc-playground",
+                                "@gamerscommunity-dev/gc-sdk",
+                                "@gamerscommunity-dev/gc-msw",
+                                "@gamerscommunity-dev/gc-widgets"
                             ]
                         }
                     }

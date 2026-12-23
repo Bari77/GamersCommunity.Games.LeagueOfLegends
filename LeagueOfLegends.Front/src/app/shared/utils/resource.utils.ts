@@ -1,1 +1,1 @@
-export { ResourceUtils } from "@bari77/gc-sdk";
+export { ResourceUtils } from "@gamerscommunity-dev/gc-sdk";

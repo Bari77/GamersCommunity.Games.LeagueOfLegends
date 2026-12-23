@@ -1,7 +1,7 @@
 import { Component, computed, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
-import { DecisionPromptComponent, SkeletonComponent } from "@bari77/gc-ui";
+import { DecisionPromptComponent, SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { CatalogItem } from "@features/players/models/player.model";
 import { PlayerRank } from "@features/players/models/player-rank.model";

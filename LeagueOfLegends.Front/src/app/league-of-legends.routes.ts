@@ -1,7 +1,7 @@
 /// <reference types="@angular/localize" />
 
 import { Routes } from "@angular/router";
-import { provideGameRemoteKernel } from "@bari77/gc-sdk";
+import { provideGameRemoteKernel } from "@gamerscommunity-dev/gc-sdk";
 import { LOL_GAME_ID, LOL_GAME_URL } from "@core/constants/game.constants";
 import { HomeFeedService } from "@features/home/services/home-feed.service";
 import { LfgChatService } from "@features/lfg/services/lfg-chat.service";

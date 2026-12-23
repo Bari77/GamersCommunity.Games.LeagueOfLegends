@@ -52,7 +52,7 @@ services:
       - leagueoflegends
 
   devgateway:
-    image: ghcr.io/bari77/gc-devgateway:${DEVGATEWAY_VERSION:-latest}
+    image: ghcr.io/gamerscommunity-dev/gc-devgateway:${DEVGATEWAY_VERSION:-latest}
     ports:
       - "8083:8080"
     environment:

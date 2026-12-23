@@ -1,1 +1,1 @@
-export { GameMembershipStore } from "@bari77/gc-sdk";
+export { GameMembershipStore } from "@gamerscommunity-dev/gc-sdk";

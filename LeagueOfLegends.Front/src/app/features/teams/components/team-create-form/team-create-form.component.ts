@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { isRichHtmlBlank, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { TeamCreateRequestDto } from "@features/teams/dto/team-create-request.dto";
 import { NbButtonModule, NbInputModule } from "@nebular/theme";
 

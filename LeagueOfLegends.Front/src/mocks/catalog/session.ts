@@ -2,7 +2,7 @@ import {
     resolveActivePersona,
     setActivePersonaId as storeActivePersonaId,
     PlaygroundPersona,
-} from "@bari77/gc-playground";
+} from "@gamerscommunity-dev/gc-playground";
 import { DEFAULT_PERSONA_ID, MOCK_PERSONAS, MockPersona } from "./personas";
 
 /** Gateway API segment / playground session key for this front. */

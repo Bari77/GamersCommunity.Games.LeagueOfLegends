@@ -1,1 +1,1 @@
-export { PromiseUtils } from "@bari77/gc-sdk";
+export { PromiseUtils } from "@gamerscommunity-dev/gc-sdk";

@@ -1,4 +1,4 @@
-import { PlayerMediaDto } from "@bari77/gc-sdk";
+import { PlayerMediaDto } from "@gamerscommunity-dev/gc-sdk";
 import { mockUuid } from "./ids";
 import { MOCK_PERSONAS } from "./personas";
 
