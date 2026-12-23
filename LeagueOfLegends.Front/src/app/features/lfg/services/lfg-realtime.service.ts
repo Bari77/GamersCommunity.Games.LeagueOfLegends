@@ -6,22 +6,17 @@ import { LfgMessagePayloadDto } from "../dto/lfg-message-payload.dto";
 
 export type LfgRealtimeStatus = "offline" | "connecting" | "connected";
 
+/** Past this delay a connection still pending is reported as unavailable. */
+export const LFG_CONNECT_TIMEOUT_MS = 10_000;
+
 @Injectable()
 export class LfgRealtimeService {
     public readonly status = computed(() => this.$status());
     public readonly isLive = computed(() => this.$status() === "connected");
-    public readonly offlineMessage = computed(() => {
-        switch (this.$status()) {
-            case "connecting":
-                return $localize`:@@lol.home.lfg.realtime.connecting:Connecting to live LFG chat…`;
-            case "offline":
-                return $localize`:@@lol.home.lfg.realtime.offline:Live updates are unavailable. New messages may appear with a delay.`;
-            default:
-                return "";
-        }
-    });
+    public readonly connectingMessage = $localize`:@@lol.home.lfg.realtime.connecting:Connecting…`;
+    public readonly offlineMessage = $localize`:@@lol.home.lfg.realtime.offline:Live updates are unavailable. New messages may appear with a delay.`;
 
-    private readonly $status = signal<LfgRealtimeStatus>("offline");
+    private readonly $status = signal<LfgRealtimeStatus>("connecting");
 
     private connection: signalR.HubConnection | null = null;
     private readonly handlers = new Set<(message: LfgMessage) => void>();
@@ -33,23 +28,20 @@ export class LfgRealtimeService {
             return;
         }
 
-        if (this.connection?.state === signalR.HubConnectionState.Connected) {
-            return;
-        }
-
-        if (this.connection?.state === signalR.HubConnectionState.Connecting) {
+        if (this.connection && this.connection.state !== signalR.HubConnectionState.Disconnected) {
             return;
         }
 
         this.$status.set("connecting");
-        await this.teardownConnection();
+        void this.teardown();
 
-        this.connection = new signalR.HubConnectionBuilder()
+        const connection = new signalR.HubConnectionBuilder()
             .withUrl(environment.hubUrl)
             .withAutomaticReconnect([0, 2_000, 5_000, 10_000])
             .build();
+        this.connection = connection;
 
-        this.connection.on("lfg.message.created", (payload: LfgMessagePayloadDto) => {
+        connection.on("lfg.message.created", (payload: LfgMessagePayloadDto) => {
             const message = LfgMessage.fromDto({
                 publicId: payload.publicId,
                 kind: payload.kind ?? "player",
@@ -73,41 +65,44 @@ export class LfgRealtimeService {
             }
         });
 
-        this.connection.onreconnected(() => this.$status.set("connected"));
-        this.connection.onclose(() => this.$status.set("offline"));
+        // A connection dropped by a page change must not speak for the one that replaced it.
+        const report = (status: LfgRealtimeStatus): void => {
+            if (this.connection === connection) {
+                this.$status.set(status);
+            }
+        };
+        connection.onreconnected(() => report("connected"));
+        connection.onclose(() => report("offline"));
 
+        // The attempt goes on after the deadline: a slow server still ends up connected.
+        const deadline = setTimeout(() => report("offline"), LFG_CONNECT_TIMEOUT_MS);
         try {
-            await this.connection.start();
-            this.$status.set("connected");
+            await connection.start();
+            report("connected");
         } catch {
-            this.$status.set("offline");
+            report("offline");
+        } finally {
+            clearTimeout(deadline);
         }
     }
 
-    public async disconnect(handler?: (message: LfgMessage) => void): Promise<void> {
-        if (handler) {
-            this.handlers.delete(handler);
-        } else {
-            this.handlers.clear();
-        }
-
+    public async disconnect(handler: (message: LfgMessage) => void): Promise<void> {
+        this.handlers.delete(handler);
         if (this.handlers.size > 0) {
             return;
         }
 
-        await this.teardownConnection();
         this.$status.set("offline");
+        await this.teardown();
     }
 
-    private async teardownConnection(): Promise<void> {
-        if (!this.connection) {
-            return;
-        }
+    private async teardown(): Promise<void> {
+        const connection = this.connection;
+        this.connection = null;
         try {
-            await this.connection.stop();
+            await connection?.stop();
         } catch {
             // ignore
         }
-        this.connection = null;
     }
 }

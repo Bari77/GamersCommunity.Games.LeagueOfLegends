@@ -5,7 +5,7 @@ import { PostableTeam } from "@features/lfg/models/postable-team.model";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { LfgChatService } from "@features/lfg/services/lfg-chat.service";
 import { PostableTeamsService } from "@features/lfg/services/postable-teams.service";
-import { LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
+import { LFG_CONNECT_TIMEOUT_MS, LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
 import { firstValueFrom } from "rxjs";
 
 const PAGE_SIZE = 50;
@@ -15,6 +15,14 @@ const POST_COOLDOWN_MS = 3 * 60 * 1000;
 export class LfgChatStore {
     public readonly messages = computed(() => this.$messages());
     public readonly loading = computed(() => this.$loading());
+    /**
+     * The thread shows placeholders until both its messages and the hub have answered. When the hub is
+     * unavailable, messages that are late as well stop being waited for.
+     */
+    public readonly waiting = computed(() => {
+        const status = this.realtime.status();
+        return status === "connecting" || (this.$loading() && !(this.$overdue() && status === "offline"));
+    });
     public readonly loadingOlder = computed(() => this.$loadingOlder());
     public readonly hasMore = computed(() => this.$hasMore());
     public readonly posting = computed(() => this.$posting());
@@ -62,6 +70,7 @@ export class LfgChatStore {
     private cooldownTimer: ReturnType<typeof setInterval> | null = null;
     private readonly $messages = signal<LfgMessage[]>([]);
     private readonly $loading = signal(true);
+    private readonly $overdue = signal(false);
     private readonly $loadingOlder = signal(false);
     private readonly $hasMore = signal(true);
     private readonly $posting = signal(false);
@@ -74,19 +83,25 @@ export class LfgChatStore {
     public async init(kind: LfgKind): Promise<void> {
         this.kind = kind;
         this.$loading.set(true);
+        this.$overdue.set(false);
+        // Both threads share one hub, so each store keeps only what belongs to its kind.
+        this.realtimeHandler = (message): void => {
+            if (message.kind === this.kind) {
+                this.appendMessage(message);
+            }
+        };
+        void this.realtime.connect(this.realtimeHandler);
+        const deadline = setTimeout(() => this.$overdue.set(true), LFG_CONNECT_TIMEOUT_MS);
         try {
             await this.loadSession();
             const messages = await firstValueFrom(this.chat.listRecent(kind));
-            this.$messages.set(messages);
+            // The hub may already have delivered messages published after this page was read.
+            const listed = new Set(messages.map((message) => message.publicId));
+            this.$messages.update((live) => [...messages, ...live.filter((message) => !listed.has(message.publicId))]);
             this.$hasMore.set(messages.length >= PAGE_SIZE);
             this.syncCooldownFromMessages(messages);
-            this.realtimeHandler = (message): void => {
-                if (message.kind === this.kind) {
-                    this.appendMessage(message);
-                }
-            };
-            await this.realtime.connect(this.realtimeHandler);
         } finally {
+            clearTimeout(deadline);
             this.$loading.set(false);
         }
     }
