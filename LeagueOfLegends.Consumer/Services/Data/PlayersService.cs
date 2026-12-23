@@ -3,12 +3,12 @@ using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
 using GamersCommunity.Core.Workspaces;
 using LeagueOfLegends.Consumer.Models;
-using LeagueOfLegends.Consumer.Security;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
@@ -185,7 +185,7 @@ public class PlayersService(
 
     private async Task<PlayerSheetDto> LoadAsync(BusMessage message, CancellationToken ct)
     {
-        var player = await PlayerAccounts.GetOrCreateAsync(context, identities, message, ct);
+        var player = await PlayerAccounts.GetOrCreateAsync<Player>(context, identities, message, ct);
         return await ToSheetDtoAsync(player.Id, ct);
     }
 
@@ -208,11 +208,11 @@ public class PlayersService(
     {
         var player = await ResolvePlayerAsync(message, ct);
         var sheet = await ToSheetDtoAsync(player.Id, ct);
-        if (await CallerAuth.FindPlayerIdAsync(context, message, ct) == player.Id)
+        if (await CallerAuth.FindPlayerIdAsync<Player>(context, message, ct) == player.Id)
             return sheet;
 
         // The owner keeps every page, a friend the friends-only ones, and everybody else the public ones.
-        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync(context, message, ct);
+        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync<Player>(context, message, ct);
         return sheet with
         {
             LayoutJson = await PlayerPages.ForVisitorAsync(sheet.LayoutJson, friendsClient, visitor, sheet.PlatformUserPublicId, ct),
@@ -259,7 +259,7 @@ public class PlayersService(
 
         var request = ConsumerParamParser.ToObject<PlayerUpdateRequest>(message.Data);
         var sent = RequestPayload.SentFields(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(context, message, ct);
         var target = await context.Players
             .Include(p => p.PlayerLanes)
             .Include(p => p.PlayerChampions)

@@ -1,8 +1,9 @@
+using System.Linq.Expressions;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Links;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
-using GamersCommunity.Core.Services;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Security;
 using LeagueOfLegends.Database.Context;
@@ -16,184 +17,39 @@ namespace LeagueOfLegends.Consumer.Services.Data;
 /// sheet, curated by managers (and above) who run the team's settings.
 /// </summary>
 public sealed class TeamLinksService(LeagueOfLegendsDbContext context)
-    : GenericDataService<LeagueOfLegendsDbContext, TeamLink>(context, "TeamLinks")
+    : LinksService<LeagueOfLegendsDbContext, TeamLink, TeamLinkDto>(context, "TeamLinks")
 {
-    private const int MaxLinksPerTeam = 50;
-
-    public override async Task<string> HandleAsync(BusMessage message, CancellationToken ct = default)
+    protected override async Task<LinkOwner> FindOwnerAsync(BusMessage message, CancellationToken ct)
     {
-        switch (message.Action?.ToUpperInvariant())
-        {
-            case "LIST":
-                return JsonSafe.Serialize(await ListAsync(message, ct));
-
-            case "CREATE":
-                return JsonSafe.Serialize(await CreateAsync(message, ct));
-
-            case "UPDATE":
-                return JsonSafe.Serialize(await UpdateAsync(message, ct));
-
-            case "REORDER":
-                return JsonSafe.Serialize(await ReorderAsync(message, ct));
-
-            case "DELETE":
-                return JsonSafe.Serialize(await DeleteAsync(message, ct));
-        }
-
-        return await base.HandleAsync(message, ct);
-    }
-
-    private async Task<List<TeamLinkDto>> ListAsync(BusMessage message, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<TeamLinkListRequest>(message.Data);
-        var team = await RequireTeamAsync(request.TeamPublicId, ct);
-
-        return await Context.TeamLinks.AsNoTracking()
-            .Where(link => link.IdTeam == team.Id)
-            .OrderBy(link => link.Position)
-            .ThenBy(link => link.CreationDate)
-            .Select(link => new TeamLinkDto
-            {
-                PublicId = link.PublicId,
-                TeamPublicId = team.PublicId,
-                Url = link.Url,
-                Label = link.Label,
-                Icon = link.Icon,
-                Position = link.Position,
-            })
-            .ToListAsync(ct);
-    }
-
-    private async Task<TeamLinkDto> CreateAsync(BusMessage message, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<TeamLinkCreateRequest>(message.Data);
-        var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        await RequireEditorAsync(message, team.Id, ct);
-
-        var owned = await Context.TeamLinks.Where(link => link.IdTeam == team.Id).ToListAsync(ct);
-        if (owned.Count >= MaxLinksPerTeam)
-            throw new BadRequestException("TOO_MANY_ITEMS", "This team reached the maximum number of links");
-
-        var now = DateTime.UtcNow;
-        var link = new TeamLink
-        {
-            PublicId = Guid.NewGuid(),
-            IdTeam = team.Id,
-            Url = LinkFields.RequireUrl(request.Url),
-            Label = LinkFields.RequireLabel(request.Label),
-            Icon = LinkFields.NormalizeIcon(request.Icon),
-            Position = owned.Count == 0 ? 0 : owned.Max(existing => existing.Position) + 1,
-            CreationDate = now,
-            ModificationDate = now,
-        };
-
-        Context.TeamLinks.Add(link);
-        await Context.SaveChangesAsync(ct);
-        return ToDto(link, team.PublicId);
-    }
-
-    private async Task<TeamLinkDto> UpdateAsync(BusMessage message, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<TeamLinkUpdateRequest>(message.Data);
-        var sent = RequestPayload.SentFields(message.Data);
-        var (link, team) = await RequireCuratedAsync(message, ct);
-
-        if (request.Url is not null)
-            link.Url = LinkFields.RequireUrl(request.Url);
-        if (request.Label is not null)
-            link.Label = LinkFields.RequireLabel(request.Label);
-        if (sent.Contains(nameof(TeamLinkUpdateRequest.Icon)))
-            link.Icon = LinkFields.NormalizeIcon(request.Icon);
-
-        link.ModificationDate = DateTime.UtcNow;
-        await Context.SaveChangesAsync(ct);
-        return ToDto(link, team.PublicId);
-    }
-
-    /// <summary>
-    /// Renumbers the team's links from the order sent. Links left out keep their rank after the
-    /// listed ones, so a stale client cannot silently shuffle what it did not know about.
-    /// </summary>
-    private async Task<List<TeamLinkDto>> ReorderAsync(BusMessage message, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<TeamLinkReorderRequest>(message.Data);
-        var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        await RequireEditorAsync(message, team.Id, ct);
-
-        var links = await Context.TeamLinks.Where(link => link.IdTeam == team.Id).ToListAsync(ct);
-        var ranks = request.PublicIds
-            .Select((publicId, index) => (publicId, index))
-            .ToDictionary(entry => entry.publicId, entry => entry.index);
-
-        foreach (var link in links)
-        {
-            link.Position = ranks.TryGetValue(link.PublicId, out var rank) ? rank : ranks.Count;
-            link.ModificationDate = DateTime.UtcNow;
-        }
-
-        await Context.SaveChangesAsync(ct);
-        return [.. links
-            .OrderBy(link => link.Position)
-            .ThenBy(link => link.CreationDate)
-            .Select(link => ToDto(link, team.PublicId))];
-    }
-
-    private async Task<TeamLinkDeleteResult> DeleteAsync(BusMessage message, CancellationToken ct)
-    {
-        var (link, _) = await RequireCuratedAsync(message, ct);
-        Context.TeamLinks.Remove(link);
-        await Context.SaveChangesAsync(ct);
-        return new TeamLinkDeleteResult { PublicId = link.PublicId };
-    }
-
-    private async Task<Team> RequireTeamAsync(Guid teamPublicId, CancellationToken ct)
-    {
+        var teamPublicId = RequestPayload.Require<TeamLinksRequest>(message).TeamPublicId;
         if (teamPublicId == Guid.Empty)
             throw new BadRequestException("VALIDATION", "Team public id is required");
 
-        return await Context.Teams.AsNoTracking()
+        var team = await Context.Teams.AsNoTracking()
             .FirstOrDefaultAsync(t => t.PublicId == teamPublicId, ct)
             ?? throw new NotFoundException("TEAM_NOT_FOUND", "Team not found");
+
+        return new LinkOwner(team.Id, team.PublicId);
     }
 
-    private async Task RequireEditorAsync(BusMessage message, int teamId, CancellationToken ct)
+    protected override async Task<LinkOwner> RequireEditableOwnerAsync(BusMessage message, TeamLink? link, CancellationToken ct)
     {
-        var caller = await CallerAuth.RequirePlayerAsync(Context, message, ct);
-        await TeamAuth.RequireStandingAsync(Context, teamId, caller.Id, TeamRankCodes.Manager, ct);
+        var owner = link is null
+            ? await FindOwnerAsync(message, ct)
+            : await Context.Teams.AsNoTracking()
+                .Where(t => t.Id == link.IdTeam)
+                .Select(t => new LinkOwner(t.Id, t.PublicId))
+                .FirstAsync(ct);
+
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(Context, message, ct);
+        await TeamAuth.RequireStandingAsync(Context, owner.Id, caller.Id, TeamRankCodes.Manager, ct);
+
+        return owner;
     }
 
-    private async Task<(TeamLink Link, Team Team)> RequireCuratedAsync(BusMessage message, CancellationToken ct)
-    {
-        if (message.PublicId is not Guid publicId)
-            throw new BadRequestException("ID_MANDATORY", "Id mandatory");
+    protected override Expression<Func<TeamLink, bool>> OwnedBy(int ownerId) => link => link.IdTeam == ownerId;
 
-        var link = await Context.TeamLinks.FirstOrDefaultAsync(l => l.PublicId == publicId, ct)
-            ?? throw new NotFoundException("NOT_FOUND", "Link not found");
+    protected override TeamLink NewLink(int ownerId) => new() { IdTeam = ownerId };
 
-        var team = await Context.Teams.AsNoTracking().FirstAsync(t => t.Id == link.IdTeam, ct);
-        await RequireEditorAsync(message, team.Id, ct);
-        return (link, team);
-    }
-
-    private static TeamLinkDto ToDto(TeamLink link, Guid teamPublicId) => new()
-    {
-        PublicId = link.PublicId,
-        TeamPublicId = teamPublicId,
-        Url = link.Url,
-        Label = link.Label,
-        Icon = link.Icon,
-        Position = link.Position,
-    };
+    protected override TeamLinkDto NewDto(Guid ownerPublicId) => new() { TeamPublicId = ownerPublicId };
 }

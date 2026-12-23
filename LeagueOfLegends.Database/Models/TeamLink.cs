@@ -1,8 +1,8 @@
-using GamersCommunity.Core.Database;
+using GamersCommunity.Core.Links;
 
 namespace LeagueOfLegends.Database.Models;
 
-public class TeamLink : IKeyTable
+public class TeamLink : ILink
 {
     public int Id { get; set; }
 

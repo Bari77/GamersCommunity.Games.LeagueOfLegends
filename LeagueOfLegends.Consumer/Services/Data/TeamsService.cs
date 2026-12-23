@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -91,7 +92,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("TEAM_NOT_FOUND", "Team not found");
 
-        var viewerId = await CallerAuth.FindPlayerIdAsync(_context, message, ct);
+        var viewerId = await CallerAuth.FindPlayerIdAsync<Player>(_context, message, ct);
         var standing = viewerId is { } playerId
             ? await TeamAuth.FindStandingAsync(_context, team.Id, playerId, ct)
             : null;
@@ -366,7 +367,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<TeamCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var entitled = (request.Entitled ?? "").Trim();
         if (entitled.Length is < 3 or > 50)
             throw new BadRequestException("VALIDATION", "Team name must be between 3 and 50 characters");
@@ -416,7 +417,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
         var request = ConsumerParamParser.ToObject<TeamUpdateRequest>(message.Data);
         var sent = RequestPayload.SentFields(message.Data);
         var team = await RequireTeamAsync(publicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var standing = await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Manager, ct);
 
         if (sent.Contains(nameof(TeamUpdateRequest.Sentence)))
@@ -450,7 +451,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
             throw new BadRequestException("VALIDATION", "Rank must be 'player', 'coach' or 'manager'; use TransferCaptaincy for the lead");
 
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Captain, ct);
 
         var membership = await RequireMembershipAsync(team.Id, request.PlayerPublicId, ct);
@@ -491,7 +492,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 
         var request = ConsumerParamParser.ToObject<TeamSetRosterRequest>(message.Data);
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Captain, ct);
 
         var membership = await RequireMembershipAsync(team.Id, request.PlayerPublicId, ct);
@@ -515,7 +516,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 
         var request = ConsumerParamParser.ToObject<TeamMemberTargetRequest>(message.Data);
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var standing = await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Coach, ct);
         var membership = await RequireMembershipAsync(team.Id, request.PlayerPublicId, ct);
         if (membership.IdPlayer == caller.Id)
@@ -543,7 +544,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 
         var request = ConsumerParamParser.ToObject<TeamMemberTargetRequest>(message.Data);
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var membership = await RequireMembershipAsync(team.Id, request.PlayerPublicId, ct);
         if (membership.IdPlayer != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Cannot make another player leave");
@@ -564,7 +565,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 
         var request = ConsumerParamParser.ToObject<TeamMemberTargetRequest>(message.Data);
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Captain, ct);
 
         var successor = await RequireMembershipAsync(team.Id, request.PlayerPublicId, ct);
@@ -604,7 +605,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 
         var request = ConsumerParamParser.ToObject<TeamDisbandRequest>(message.Data);
         var team = await RequireTeamAsync(request.TeamPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await TeamAuth.RequireStandingAsync(_context, team.Id, caller.Id, TeamRankCodes.Captain, ct);
 
         var handle = $"{team.Entitled}#{team.Discriminator}";

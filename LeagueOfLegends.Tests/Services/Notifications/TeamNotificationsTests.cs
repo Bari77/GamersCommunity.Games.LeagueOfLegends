@@ -1,9 +1,9 @@
 using GamersCommunity.Core.Notifications;
+using GamersCommunity.Core.Tests;
 using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
-using LeagueOfLegends.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
