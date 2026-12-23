@@ -65,7 +65,7 @@ Gouvernance d’équipe MOBA, mur modéré par le staff, LFG live sur l’accuei
 | TeamApplications | —                              | Create, ListMine, Withdraw, List, Review                                                  |
 | GamePosts        | ListTeamWall                   | Create, ListPending, Update, Moderate, Delete                                             |
 | TeamLinks        | List                           | Create, Update, Reorder, Delete                                                           |
-| LfgAds           | ListRecent, ListBefore, Search | Create                                                                                    |
+| LfgAds           | ListRecent, ListBefore, Search | Create, Delete                                                                            |
 
 `Users.Sanctions` reste hors table de routage.
 

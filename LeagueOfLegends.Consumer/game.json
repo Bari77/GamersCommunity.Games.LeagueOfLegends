@@ -13,7 +13,7 @@
     { "name": "Health", "type": "INFRA", "public": ["Check"] },
     { "name": "Players", "public": ["Get", "Resolve", "Options", "Search"], "private": ["Load", "Update"] },
     { "name": "HomeFeed", "public": ["Get"] },
-    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create"] },
+    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create", "Delete"] },
     { "name": "Teams", "public": ["Get", "Search", "ListByPlayer"], "private": ["ListPostable", "Create", "Update", "SetRank", "SetRoster", "Kick", "Leave", "TransferCaptaincy", "Disband"] },
     { "name": "TeamApplications", "private": ["Create", "ListMine", "Withdraw", "List", "Review"] },
     { "name": "GamePosts", "public": ["ListTeamWall"], "private": ["Create", "ListPending", "Update", "Moderate", "Delete"] },

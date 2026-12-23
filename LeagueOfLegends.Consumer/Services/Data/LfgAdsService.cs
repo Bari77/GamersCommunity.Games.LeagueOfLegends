@@ -6,19 +6,23 @@ using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Realtime;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Realtime;
 using LeagueOfLegends.Consumer.Security;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 namespace LeagueOfLegends.Consumer.Services.Data;
 
 public class LfgAdsService(
     LeagueOfLegendsDbContext context,
     IRealtimeEventPublisher realtimePublisher,
-    IPlatformSanctionsClient sanctions) : IBusService
+    IPlatformSanctionsClient sanctions,
+    IPlatformModeratorsClient moderators,
+    ILogger logger) : IBusService
 {
     private const int RecentTake = 50;
     private const int MaxBodyLength = 2000;
@@ -43,6 +47,9 @@ public class LfgAdsService(
 
             case "CREATE":
                 return JsonSafe.Serialize(await CreateAsync(message, ct));
+
+            case "DELETE":
+                return JsonSafe.Serialize(await DeleteAsync(message, ct));
         }
 
         throw new InternalServerErrorException("ACTION_NOT_IMPLEMENTED", $"Action {message.Action} not implemented");
@@ -169,6 +176,36 @@ public class LfgAdsService(
             rows.RemoveAt(rows.Count - 1);
 
         return new LfgAdPageDto { Items = rows, HasMore = hasMore };
+    }
+
+    /// <summary>
+    /// Takes an ad off the public chats, for the moderators of the site or of the game. The row stays,
+    /// inactive: its author still waits for the cooldown, and the ad can be looked up in the database.
+    /// </summary>
+    private async Task<LfgAdTargetRequest> DeleteAsync(BusMessage message, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(message.Data))
+            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
+
+        var request = ConsumerParamParser.ToObject<LfgAdTargetRequest>(message.Data);
+        await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
+
+        var ad = await _context.LfgAds.FirstOrDefaultAsync(a => a.PublicId == request.PublicId && a.IsActive, ct)
+            ?? throw new NotFoundException("LFG_AD_NOT_FOUND", "Message not found");
+
+        ad.IsActive = false;
+        ad.ModificationDate = DateTime.UtcNow;
+        await _context.SaveChangesAsync(ct);
+        logger.Information("Moderator {Moderator} deleted LFG message {Message}.", message.Caller?.Subject, ad.PublicId);
+
+        await realtimePublisher.PublishAsync(
+            new LfgMessageDeletedRealtimeEvent
+            {
+                Message = new LfgMessageDeletedRealtimePayload { PublicId = ad.PublicId, Kind = ad.Kind },
+            },
+            ct);
+
+        return new LfgAdTargetRequest { PublicId = ad.PublicId };
     }
 
     private async Task<LfgAdSummaryDto> CreateAsync(BusMessage message, CancellationToken ct)
