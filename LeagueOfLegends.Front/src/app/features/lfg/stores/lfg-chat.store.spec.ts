@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { LfgMessage } from "@features/lfg/models/lfg-message.model";
 import { LfgChatService } from "@features/lfg/services/lfg-chat.service";
-import { LfgRealtimeHandler } from "@features/lfg/services/lfg-realtime-handler";
+import { LfgRealtimeHandler } from "@gamerscommunity-dev/gc-widgets";
 import { LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
 import { PostableTeamsService } from "@features/lfg/services/postable-teams.service";
 import { Subject } from "rxjs";
