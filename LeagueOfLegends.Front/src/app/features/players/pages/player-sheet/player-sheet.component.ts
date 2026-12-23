@@ -6,7 +6,7 @@ import {
     serializeWorkspace,
     WidgetWorkspace,
     WidgetWorkspaceComponent,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import defaultLayout from "../../../../../../config/player/workspace.default.json";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { PlayerMediaStores } from "@features/media/stores/player-media-stores";
@@ -22,7 +22,7 @@ import {
     PLAYER_WORKSPACE_ROW_HEIGHT,
 } from "@features/players/workspace/widget-catalog";
 import { LolWidgetTemplateHostComponent } from "@features/players/workspace/widget-template-host.component";
-import { SkeletonComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { firstValueFrom } from "rxjs";
 
 @Component({

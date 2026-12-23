@@ -1,1 +1,1 @@
-export { PlayerMediaStores } from "@bari77/gc-sdk";
+export { PlayerMediaStores } from "@gamerscommunity-dev/gc-sdk";

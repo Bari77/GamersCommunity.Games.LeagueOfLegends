@@ -6,7 +6,7 @@ import {
     PlaygroundPersonaCard,
     PlaygroundPersonaPickerComponent,
     PlaygroundPersonaPickerLabels,
-} from "@bari77/gc-playground/components";
+} from "@gamerscommunity-dev/gc-playground/components";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { personaCard } from "../../mocks/catalog/persona-preview";
 import { MOCK_PERSONAS } from "../../mocks/catalog/personas";

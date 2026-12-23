@@ -1,6 +1,6 @@
 import { Component, input } from "@angular/core";
-import { PlayerMediaKind } from "@bari77/gc-sdk";
-import { PlayerMediaAdminComponent, PlayerMediaAdminLabels } from "@bari77/gc-widgets";
+import { PlayerMediaKind } from "@gamerscommunity-dev/gc-sdk";
+import { PlayerMediaAdminComponent, PlayerMediaAdminLabels } from "@gamerscommunity-dev/gc-widgets";
 
 @Component({
     standalone: true,

@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input } from "@angular/core";
-import { LinkListComponent } from "@bari77/gc-widgets";
+import { LinkListComponent } from "@gamerscommunity-dev/gc-widgets";
 import { TeamLinkStore } from "@features/teams/stores/team-link.store";
 
 @Component({

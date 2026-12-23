@@ -1,5 +1,5 @@
 import { Component, input } from "@angular/core";
-import { EntityRowComponent } from "@bari77/gc-ui";
+import { EntityRowComponent } from "@gamerscommunity-dev/gc-ui";
 import { PlayerSummary } from "@features/home/models/player-summary.model";
 import { PlayerRank } from "@features/players/models/player-rank.model";
 import { LaneIconComponent } from "@shared/components/lane-icon/lane-icon.component";

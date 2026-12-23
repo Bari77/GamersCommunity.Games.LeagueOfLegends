@@ -1,7 +1,7 @@
 import { Type } from "@angular/core";
 import { gameWorkspaceRegistry } from "./widget-catalog";
 
-/** Loaded by @bari77/gc-workspace-editor only — never imported from the game bootstrap. */
+/** Loaded by @gamerscommunity-dev/gc-workspace-editor only — never imported from the game bootstrap. */
 export const gameWorkspaceEditorRegistry = {
     ...gameWorkspaceRegistry,
     loadTemplateHost: (): Promise<Type<unknown>> =>

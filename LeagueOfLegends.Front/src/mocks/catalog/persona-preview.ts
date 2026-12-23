@@ -1,6 +1,6 @@
 /// <reference types="@angular/localize" />
 
-import { PlaygroundPersonaCard, PlaygroundPersonaTag } from "@bari77/gc-playground/components";
+import { PlaygroundPersonaCard, PlaygroundPersonaTag } from "@gamerscommunity-dev/gc-playground/components";
 import { gameTerm } from "@shared/pipes/game-term.pipe";
 import { mockTeamSheets } from "./orgs";
 import { MockPersona, mockPortraitUrl } from "./personas";

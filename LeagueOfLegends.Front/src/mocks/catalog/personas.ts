@@ -1,4 +1,4 @@
-import { mockPortraitUrl as portraitFromAssets, PlaygroundPersona } from "@bari77/gc-playground";
+import { mockPortraitUrl as portraitFromAssets, PlaygroundPersona } from "@gamerscommunity-dev/gc-playground";
 import { environment } from "../../environments/environment";
 import { FILL_PLAYERS } from "./fill-cast";
 import { mockUuid } from "./ids";

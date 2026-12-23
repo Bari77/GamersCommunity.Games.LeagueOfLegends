@@ -1,7 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { Component, inject, input, OnInit, output } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { RichContentComponent, SkeletonComponent, SkeletonTextComponent } from "@bari77/gc-ui";
+import { RichContentComponent, SkeletonComponent, SkeletonTextComponent } from "@gamerscommunity-dev/gc-ui";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { TeamApplicationsStore } from "@features/teams/stores/team-applications.store";
 import { NbButtonModule, NbCardModule } from "@nebular/theme";

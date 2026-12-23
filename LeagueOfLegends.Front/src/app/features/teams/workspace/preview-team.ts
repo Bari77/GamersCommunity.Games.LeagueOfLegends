@@ -1,4 +1,4 @@
-import { GcGalleryItem, GcLink } from "@bari77/gc-widgets";
+import { GcGalleryItem, GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { TeamSheet } from "@features/teams/models/team-sheet.model";
 import { mockTeamSheet, TEAM_PUBLIC_ID } from "../../../../mocks/catalog/orgs";
 import { mockTeamLinks } from "../../../../mocks/catalog/team-wall";

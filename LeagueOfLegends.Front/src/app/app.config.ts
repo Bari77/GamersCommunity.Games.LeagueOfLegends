@@ -1,12 +1,12 @@
 import { ApplicationConfig, provideZoneChangeDetection } from "@angular/core";
 import { provideRouter, withComponentInputBinding } from "@angular/router";
 import { provideHttpClient } from "@angular/common/http";
-import { provideGameRemoteKernel } from "@bari77/gc-sdk";
+import { provideGameRemoteKernel } from "@gamerscommunity-dev/gc-sdk";
 import { LOL_GAME_ID, LOL_GAME_URL } from "@core/constants/game.constants";
 import { PlayersService } from "@features/players/services/players.service";
 import { environment } from "../environments/environment";
 import { routes } from "./app.routes";
-import { providePlaygroundUi } from "@bari77/gc-playground/ui";
+import { providePlaygroundUi } from "@gamerscommunity-dev/gc-playground/ui";
 
 export const appConfig: ApplicationConfig = {
     providers: [

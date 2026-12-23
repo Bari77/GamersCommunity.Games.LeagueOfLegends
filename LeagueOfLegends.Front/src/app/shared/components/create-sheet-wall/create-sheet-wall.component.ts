@@ -1,4 +1,4 @@
-import { CreateWallComponent } from "@bari77/gc-ui";
+import { CreateWallComponent } from "@gamerscommunity-dev/gc-ui";
 import { ChangeDetectionStrategy, Component, inject, input } from "@angular/core";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 

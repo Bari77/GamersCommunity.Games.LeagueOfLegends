@@ -4,7 +4,7 @@ import {
     EntityWallComposerDirective,
     EntityWallEditDirective,
     EntityWallLabels,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import { TeamPostFormComponent } from "@features/teams/components/team-post-form/team-post-form.component";
 import { GamePost } from "@features/teams/models/game-post.model";
 import { TeamWallStore } from "@features/teams/stores/team-wall.store";

@@ -1,5 +1,5 @@
 import { Component, input } from "@angular/core";
-import { EntityRowComponent } from "@bari77/gc-ui";
+import { EntityRowComponent } from "@gamerscommunity-dev/gc-ui";
 import { TeamSummary } from "@features/teams/models/team-summary.model";
 import { gameTerm } from "@shared/pipes/game-term.pipe";
 

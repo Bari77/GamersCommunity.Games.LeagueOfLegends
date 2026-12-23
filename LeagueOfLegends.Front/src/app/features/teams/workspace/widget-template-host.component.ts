@@ -5,7 +5,7 @@ import {
     MediaGalleryComponent,
     WidgetDefDirective,
     WidgetSettings,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import { CatalogItem } from "@features/players/models/player.model";
 import { PlayerPresentationComponent } from "@features/players/components/player-presentation/player-presentation.component";
 import { TeamApplyFormComponent } from "@features/teams/components/team-apply-form/team-apply-form.component";

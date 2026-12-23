@@ -1,1 +1,1 @@
-export { PlatformSessionService, type PlatformSession } from "@bari77/gc-sdk";
+export { PlatformSessionService, type PlatformSession } from "@gamerscommunity-dev/gc-sdk";

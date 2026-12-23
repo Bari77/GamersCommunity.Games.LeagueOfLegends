@@ -1,4 +1,4 @@
-import { GcLink } from "@bari77/gc-widgets";
+import { GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { TeamLinkDto } from "@features/teams/dto/team-link.dto";
 
 export class TeamLink {

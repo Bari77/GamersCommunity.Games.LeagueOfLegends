@@ -8,10 +8,10 @@
     "include": [
         "src/**/*.d.ts",
         "src/**/*.ts",
-        "node_modules/@bari77/gc-sdk/src/**/*.ts",
-        "node_modules/@bari77/gc-msw/src/**/*.ts",
-        "node_modules/@bari77/gc-playground/src/**/*.ts",
-        "node_modules/@bari77/gc-widgets/src/**/*.ts"
+        "node_modules/@gamerscommunity-dev/gc-sdk/src/**/*.ts",
+        "node_modules/@gamerscommunity-dev/gc-msw/src/**/*.ts",
+        "node_modules/@gamerscommunity-dev/gc-playground/src/**/*.ts",
+        "node_modules/@gamerscommunity-dev/gc-widgets/src/**/*.ts"
     ],
     "exclude": ["src/**/*.spec.ts"]
 }
