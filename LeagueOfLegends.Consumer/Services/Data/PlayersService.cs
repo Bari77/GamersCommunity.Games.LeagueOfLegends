@@ -1,12 +1,12 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
+using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
-using LeagueOfLegends.Consumer.Integration;
+using GamersCommunity.Core.Workspaces;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Security;
 using LeagueOfLegends.Database.Context;
@@ -15,9 +15,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LeagueOfLegends.Consumer.Services.Data;
 
-public class PlayersService(LeagueOfLegendsDbContext context, IPlatformIdentityClient identities) : IBusService
+public class PlayersService(
+    LeagueOfLegendsDbContext context,
+    IPlatformFriendsClient friendsClient,
+    IPlatformIdentityClient identities) : IBusService
 {
-    private const int MaxLayoutLength = 32000;
     private const int MaxPresentationLength = 4000;
     private static readonly Regex TagLinePattern = new("^[A-Za-z0-9]{2,5}$", RegexOptions.Compiled);
     private static readonly HashSet<string> ApexTiers = new(StringComparer.OrdinalIgnoreCase)
@@ -205,7 +207,16 @@ public class PlayersService(LeagueOfLegendsDbContext context, IPlatformIdentityC
     private async Task<PlayerSheetDto> GetSheetAsync(BusMessage message, CancellationToken ct)
     {
         var player = await ResolvePlayerAsync(message, ct);
-        return await ToSheetDtoAsync(player.Id, ct);
+        var sheet = await ToSheetDtoAsync(player.Id, ct);
+        if (await CallerAuth.FindPlayerIdAsync(context, message, ct) == player.Id)
+            return sheet;
+
+        // The owner keeps every page, a friend the friends-only ones, and everybody else the public ones.
+        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync(context, message, ct);
+        return sheet with
+        {
+            LayoutJson = await PlayerPages.ForVisitorAsync(sheet.LayoutJson, friendsClient, visitor, sheet.PlatformUserPublicId, ct),
+        };
     }
 
     private async Task<PlayerOptionsDto> OptionsAsync(CancellationToken ct)
@@ -263,7 +274,7 @@ public class PlayersService(LeagueOfLegendsDbContext context, IPlatformIdentityC
         if (sent.Contains(nameof(PlayerUpdateRequest.PresentationIg)))
             target.PresentationIg = NormalizePresentation(request.PresentationIg);
         if (sent.Contains(nameof(PlayerUpdateRequest.LayoutJson)))
-            target.LayoutJson = NormalizeLayout(request.LayoutJson ?? "");
+            target.LayoutJson = WorkspaceLayout.Normalize(request.LayoutJson);
 
         if (sent.Contains(nameof(PlayerUpdateRequest.GameName))
             || sent.Contains(nameof(PlayerUpdateRequest.TagLine))
@@ -509,28 +520,6 @@ public class PlayersService(LeagueOfLegendsDbContext context, IPlatformIdentityC
         if (!TagLinePattern.IsMatch(tag))
             throw new BadRequestException("TAG_LINE_INVALID", "Tag line must be 2 to 5 letters or digits");
         return tag.ToUpperInvariant();
-    }
-
-    private static string? NormalizeLayout(string layoutJson)
-    {
-        if (string.IsNullOrWhiteSpace(layoutJson))
-            return null;
-
-        if (layoutJson.Length > MaxLayoutLength)
-            throw new BadRequestException("LAYOUT_TOO_LARGE", "Layout payload is too large");
-
-        try
-        {
-            using var document = JsonDocument.Parse(layoutJson);
-            if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-                throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-        catch (JsonException)
-        {
-            throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-
-        return layoutJson;
     }
 
     private static string? NormalizePresentation(string? value)

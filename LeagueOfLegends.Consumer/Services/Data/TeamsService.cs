@@ -5,10 +5,10 @@ using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using GamersCommunity.Core.Workspaces;
 using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Consumer.Models;
 using LeagueOfLegends.Consumer.Security;
-using LeagueOfLegends.Consumer.Workspace;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,6 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
 {
     private const int MaxSearchTake = 50;
     private const int RosterPlayerSeats = 5;
-    private const int MaxLayoutLength = 32000;
     private static readonly Regex TagPattern = new("^[A-Za-z0-9]{2,5}$", RegexOptions.Compiled);
     private readonly LeagueOfLegendsDbContext _context = context;
 
@@ -431,7 +430,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
         {
             if (standing.Rank != TeamRankCodes.Captain)
                 throw new ForbiddenException("TEAM_RANK_REQUIRED", "Only the captain can change the team layout");
-            team.LayoutJson = NormalizeLayout(request.LayoutJson);
+            team.LayoutJson = WorkspaceLayout.Normalize(request.LayoutJson);
         }
 
         team.ModificationDate = DateTime.UtcNow;
@@ -778,15 +777,6 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 
-    private static string? NormalizeLayout(string? layout)
-    {
-        if (string.IsNullOrWhiteSpace(layout))
-            return null;
-        if (layout.Length > MaxLayoutLength)
-            throw new BadRequestException("VALIDATION", "Layout is too large");
-        return layout;
-    }
-
     /// <summary>
     /// Drops the pages the visitor's rank does not reach. A page without a visibility, or marked
     /// public, is open to everyone; the others name the lowest rank allowed to open them.
@@ -795,7 +785,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
     {
         var weight = TeamAuth.Weight(viewerRank);
 
-        return WorkspaceVisibility.Filter(
+        return WorkspaceLayout.Filter(
             layoutJson,
             visibility => visibility is null
                           || visibility == "public"

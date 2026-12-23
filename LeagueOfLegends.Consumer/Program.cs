@@ -35,7 +35,6 @@ public class Program
                 services.AddOptions<AppSettings>().Bind(context.Configuration.GetSection("AppSettings")).ValidateOnStart();
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
-                services.AddSingleton<IPlatformIdentityClient, PlatformIdentityClient>();
                 services.AddScoped<ITeamWhispers, TeamWhispers>();
                 services.AddScoped<ITeamNotifications, TeamNotifications>();
                 services.Scan(scan => scan

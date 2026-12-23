@@ -1,4 +1,5 @@
 using GamersCommunity.Core.Outbox;
+using GamersCommunity.Core.Platform;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,17 +54,7 @@ public partial class LeagueOfLegendsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddOutbox();
-
-        modelBuilder.Entity<PlatformUserSnapshot>(entity =>
-        {
-            entity.ToTable("PlatformUserSnapshot");
-            entity.HasKey(e => e.PlatformUserPublicId);
-            entity.Property(e => e.PlatformUserPublicId).ValueGeneratedNever();
-            entity.Property(e => e.Nickname).HasMaxLength(50).IsRequired();
-            entity.Property(e => e.Discriminator).HasMaxLength(8).IsRequired();
-            entity.Property(e => e.AvatarUrl).HasMaxLength(512).IsRequired();
-            entity.Property(e => e.UpdatedAt).HasColumnType("datetime");
-        });
+        modelBuilder.AddPlatformUserSnapshots();
 
         ConfigureCatalog(modelBuilder.Entity<Lane>(), "Lanes");
         ConfigureCatalog(modelBuilder.Entity<Region>(), "Regions");

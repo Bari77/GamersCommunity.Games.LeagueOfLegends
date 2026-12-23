@@ -1,4 +1,5 @@
 using GamersCommunity.Core.Exceptions;
+using GamersCommunity.Core.Links;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -17,9 +18,6 @@ namespace LeagueOfLegends.Consumer.Services.Data;
 public sealed class TeamLinksService(LeagueOfLegendsDbContext context)
     : GenericDataService<LeagueOfLegendsDbContext, TeamLink>(context, "TeamLinks")
 {
-    private const int MaxUrlLength = 500;
-    private const int MaxLabelLength = 50;
-    private const int MaxIconLength = 30;
     private const int MaxLinksPerTeam = 50;
 
     public override async Task<string> HandleAsync(BusMessage message, CancellationToken ct = default)
@@ -87,9 +85,9 @@ public sealed class TeamLinksService(LeagueOfLegendsDbContext context)
         {
             PublicId = Guid.NewGuid(),
             IdTeam = team.Id,
-            Url = ValidateUrl(request.Url),
-            Label = ValidateLabel(request.Label),
-            Icon = NormalizeIcon(request.Icon),
+            Url = LinkFields.RequireUrl(request.Url),
+            Label = LinkFields.RequireLabel(request.Label),
+            Icon = LinkFields.NormalizeIcon(request.Icon),
             Position = owned.Count == 0 ? 0 : owned.Max(existing => existing.Position) + 1,
             CreationDate = now,
             ModificationDate = now,
@@ -110,11 +108,11 @@ public sealed class TeamLinksService(LeagueOfLegendsDbContext context)
         var (link, team) = await RequireCuratedAsync(message, ct);
 
         if (request.Url is not null)
-            link.Url = ValidateUrl(request.Url);
+            link.Url = LinkFields.RequireUrl(request.Url);
         if (request.Label is not null)
-            link.Label = ValidateLabel(request.Label);
+            link.Label = LinkFields.RequireLabel(request.Label);
         if (sent.Contains(nameof(TeamLinkUpdateRequest.Icon)))
-            link.Icon = NormalizeIcon(request.Icon);
+            link.Icon = LinkFields.NormalizeIcon(request.Icon);
 
         link.ModificationDate = DateTime.UtcNow;
         await Context.SaveChangesAsync(ct);
@@ -198,42 +196,4 @@ public sealed class TeamLinksService(LeagueOfLegendsDbContext context)
         Icon = link.Icon,
         Position = link.Position,
     };
-
-    private static string ValidateUrl(string url)
-    {
-        var value = url?.Trim() ?? string.Empty;
-        if (value.Length == 0)
-            throw new BadRequestException("URL_MANDATORY", "A URL is required");
-        if (value.Length > MaxUrlLength)
-            throw new BadRequestException("URL_TOO_LONG", $"URL cannot exceed {MaxUrlLength} characters");
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-        {
-            throw new BadRequestException("URL_INVALID", "URL must be an absolute http(s) address");
-        }
-
-        return value;
-    }
-
-    private static string ValidateLabel(string label)
-    {
-        var value = label?.Trim() ?? string.Empty;
-        if (value.Length == 0)
-            throw new BadRequestException("LABEL_MANDATORY", "A label is required");
-        if (value.Length > MaxLabelLength)
-            throw new BadRequestException("LABEL_TOO_LONG", $"Label cannot exceed {MaxLabelLength} characters");
-
-        return value;
-    }
-
-    private static string? NormalizeIcon(string? icon)
-    {
-        var value = icon?.Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(value))
-            return null;
-        if (value.Length > MaxIconLength)
-            throw new BadRequestException("ICON_INVALID", $"Icon key cannot exceed {MaxIconLength} characters");
-
-        return value;
-    }
 }

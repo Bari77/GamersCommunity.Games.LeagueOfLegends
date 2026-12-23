@@ -1,5 +1,5 @@
+using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
-using LeagueOfLegends.Consumer.Integration;
 using LeagueOfLegends.Database.Context;
 using LeagueOfLegends.Database.Models;
 using Microsoft.EntityFrameworkCore;
