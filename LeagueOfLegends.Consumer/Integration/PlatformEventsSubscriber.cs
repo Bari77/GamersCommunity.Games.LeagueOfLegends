@@ -14,4 +14,9 @@ public sealed class PlatformEventsSubscriber(IOptions<RabbitMQSettings> opts, IS
     : PlatformUserSnapshotSubscriber<LeagueOfLegendsDbContext>(MicroserviceId, opts, scopeFactory, logger)
 {
     public const string MicroserviceId = "leagueoflegends";
+
+    /// <summary>
+    /// Slug of <c>game.json</c>, which names the game in the events it sends.
+    /// </summary>
+    public const string GameSlug = "league-of-legends";
 }

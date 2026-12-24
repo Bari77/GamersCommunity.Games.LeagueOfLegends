@@ -1,6 +1,8 @@
 using GamersCommunity.Core.Enums;
+using GamersCommunity.Core.Events;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Moderation;
+using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
@@ -25,6 +27,7 @@ public class LfgAdsService(
     IPlatformModeratorsClient moderators,
     IPlatformReportsClient reports,
     IMessageRules rules,
+    IOutbox outbox,
     ILogger logger) : IBusService
 {
     private const int RecentTake = 50;
@@ -210,7 +213,7 @@ public class LfgAdsService(
         if (string.IsNullOrWhiteSpace(message.Data))
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
-        var request = ConsumerParamParser.ToObject<LfgAdTargetRequest>(message.Data);
+        var request = ConsumerParamParser.ToObject<LfgAdDeleteRequest>(message.Data);
         Guid? caller = CallerAuth.RequireKeycloakId(message);
 
         var ad = await _context.LfgAds.Include(a => a.IdPlayerNavigation)
@@ -219,7 +222,10 @@ public class LfgAdsService(
 
         var byAuthor = ad.IdPlayerNavigation.IdKeycloak == caller;
         if (!byAuthor)
+        {
             await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
+            StageRemovalNotice(ad, RemovalReason.Require(request.Rule, request.Explanation));
+        }
 
         ad.IsActive = false;
         ad.ModificationDate = DateTime.UtcNow;
@@ -240,6 +246,24 @@ public class LfgAdsService(
     }
 
     /// <summary>
+    /// The Platform tells the author which rule the message broke. Saved with the removal.
+    /// </summary>
+    private void StageRemovalNotice(LfgAd ad, RemovalReason reason)
+    {
+        if (ad.IdPlayerNavigation.PlatformUserPublicId is not { } author)
+            return;
+
+        outbox.Add(IntegrationExchanges.GameNotifications, new GameContentRemovedEvent
+        {
+            Game = PlatformEventsSubscriber.GameSlug,
+            AuthorPlatformUserPublicId = author,
+            Excerpt = GameContentRemovedEvent.ExcerptOf(ad.Body),
+            Rule = reason.Rule,
+            Explanation = reason.Explanation,
+        });
+    }
+
+    /// <summary>
     /// Sends a message to the moderators of the site. Any account may report, with or without a player sheet.
     /// </summary>
     private async Task<LfgAdTargetRequest> ReportAsync(BusMessage message, CancellationToken ct)
@@ -247,7 +271,7 @@ public class LfgAdsService(
         if (string.IsNullOrWhiteSpace(message.Data))
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
-        var request = ConsumerParamParser.ToObject<LfgAdTargetRequest>(message.Data);
+        var request = ConsumerParamParser.ToObject<LfgAdReportRequest>(message.Data);
         var ad = await _context.LfgAds.AsNoTracking()
             .Where(a => a.PublicId == request.PublicId && a.IsActive)
             .Select(a => new { a.PublicId, a.Body, a.IdPlayerNavigation.PlatformUserPublicId })
@@ -255,7 +279,18 @@ public class LfgAdsService(
         if (ad?.PlatformUserPublicId is not { } author)
             throw new NotFoundException("LFG_AD_NOT_FOUND", "Message not found");
 
-        await reports.ReportMessageAsync(message, author, "League of Legends chat", ad.Body, "/league-of-legends", ct);
+        await reports.ReportContentAsync(
+            message,
+            new ReportedContent
+            {
+                AuthorPlatformUserPublicId = author,
+                Source = "League of Legends chat",
+                Body = ad.Body,
+                LinkUrl = $"/{PlatformEventsSubscriber.GameSlug}",
+                Rule = request.Rule,
+                Details = request.Details,
+            },
+            ct);
         return new LfgAdTargetRequest { PublicId = ad.PublicId };
     }
 

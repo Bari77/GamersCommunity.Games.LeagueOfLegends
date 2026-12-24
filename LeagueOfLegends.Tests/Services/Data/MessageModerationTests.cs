@@ -1,6 +1,8 @@
 using GamersCommunity.Core.Enums;
+using GamersCommunity.Core.Events;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Moderation;
+using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Realtime;
@@ -21,7 +23,7 @@ namespace LeagueOfLegends.Tests.Services.Data;
 /// <summary>
 /// Who may take a message off the team walls and the public chats.
 /// </summary>
-public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatformReportsClient, IPlatformSanctionsClient, IRealtimeEventPublisher, IDisposable
+public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatformReportsClient, IPlatformSanctionsClient, IRealtimeEventPublisher, IOutbox, IDisposable
 {
     private const int Author = 1;
     private const int Staff = 2;
@@ -37,8 +39,9 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
         new DbContextOptionsBuilder<LeagueOfLegendsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     private readonly List<object> _published = [];
+    private readonly List<GameContentRemovedEvent> _notices = [];
     private string? _askedGame;
-    private (Guid Author, string Source, string Body, string? Link)? _report;
+    private ReportedContent? _report;
 
     public MessageModerationTests()
     {
@@ -48,7 +51,7 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
         AddMember(Staff, TeamRankCodes.Coach);
         AddMember(Member, TeamRankCodes.Player);
         _context.Players.Add(new Player { Id = Stranger, IdKeycloak = KeycloakOf(Stranger), PlatformUserPublicId = Guid.NewGuid() });
-        _context.GamePosts.Add(new GamePost { Id = 1, PublicId = Post, IdPlayer = Author, IdTeam = 1, Body = "insult" });
+        _context.GamePosts.Add(new GamePost { Id = 1, PublicId = Post, IdPlayer = Author, IdTeam = 1, Body = "<p>insult</p>" });
         _context.LfgAds.Add(new LfgAd
         {
             Id = 1,
@@ -74,11 +77,24 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
     }
 
     Task IPlatformReportsClient.ReportMessageAsync(
-        BusMessage message, Guid authorPlatformUserPublicId, string source, string body, string? linkUrl, CancellationToken ct)
+        BusMessage message, Guid authorPlatformUserPublicId, string source, string body, string? linkUrl, CancellationToken ct) =>
+        throw new NotSupportedException();
+
+    Task IPlatformReportsClient.ReportContentAsync(BusMessage message, ReportedContent content, CancellationToken ct)
     {
-        _report = (authorPlatformUserPublicId, source, body, linkUrl);
+        _report = content;
         return Task.CompletedTask;
     }
+
+    void IOutbox.Add(string exchange, IntegrationEvent integrationEvent)
+    {
+        Assert.Equal(IntegrationExchanges.GameNotifications, exchange);
+        _notices.Add(Assert.IsType<GameContentRemovedEvent>(integrationEvent));
+    }
+
+    void IOutbox.Add(string queue, BusMessage request) => throw new NotSupportedException();
+
+    Task IOutbox.SaveAsync(CancellationToken ct) => throw new NotSupportedException();
 
     Task IPlatformSanctionsClient.EnsureCanPublishAsync(BusMessage message, CancellationToken ct) => Task.CompletedTask;
 
@@ -118,6 +134,40 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
         Assert.Single(_context.GamePosts);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_author_of_a_removed_post_learns_which_rule_and_why(bool byStaff)
+    {
+        await DeletePostAsync(byStaff ? KeycloakOf(Staff) : Moderator);
+
+        AssertNotice("insult");
+    }
+
+    [Fact]
+    public async Task Nothing_is_removed_without_a_rule_and_an_explanation()
+    {
+        Assert.Equal("RULE_MANDATORY", (await RefusedAsync(PostService(), Post, new { publicId = Post, explanation = "Insult" })).Code);
+        Assert.Equal("REASON_MANDATORY", (await RefusedAsync(PostService(), Post, new { publicId = Post, rule = ConductRules.Harassment })).Code);
+        Assert.Equal("RULE_MANDATORY", (await RefusedAsync(Ads(), Ad, new { publicId = Ad, rule = "ugly", explanation = "Insult" })).Code);
+
+        Assert.Single(_context.GamePosts);
+        Assert.True(Assert.Single(_context.LfgAds).IsActive);
+        Assert.Empty(_notices);
+
+        static Task<BadRequestException> RefusedAsync(IBusService service, Guid publicId, object data) =>
+            Assert.ThrowsAsync<BadRequestException>(() => SendAsync(service, publicId, Moderator, data: data));
+    }
+
+    [Fact]
+    public async Task Authors_delete_their_own_content_without_a_notice()
+    {
+        await SendAsync(PostService(), Post, KeycloakOf(Author), data: new { publicId = Post });
+        await SendAsync(Ads(), Ad, KeycloakOf(Author), data: new { publicId = Ad });
+
+        Assert.Empty(_notices);
+    }
+
     [Fact]
     public async Task A_moderator_takes_a_chat_message_off_for_everyone()
     {
@@ -127,6 +177,7 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
         Assert.False(Assert.Single(_context.LfgAds).IsActive);
         var deleted = Assert.IsType<LfgMessageDeletedRealtimeEvent>(Assert.Single(_published));
         Assert.Equal((Ad, LfgAdKinds.Player), (deleted.Message.PublicId, deleted.Message.Kind));
+        AssertNotice("insult");
         await Assert.ThrowsAsync<NotFoundException>(() => DeleteAdAsync(Moderator));
     }
 
@@ -167,9 +218,19 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
     [Fact]
     public async Task A_report_quotes_the_stored_message_and_names_its_author()
     {
-        await SendAsync(Ads(), Ad, KeycloakOf(Stranger), "Report");
+        await SendAsync(Ads(), Ad, KeycloakOf(Stranger), "Report", new { publicId = Ad, rule = ConductRules.Hate, details = "Again" });
 
-        Assert.Equal((AuthorAccount, "League of Legends chat", "insult", "/league-of-legends"), _report);
+        Assert.Equal(
+            new ReportedContent
+            {
+                AuthorPlatformUserPublicId = AuthorAccount,
+                Source = "League of Legends chat",
+                Body = "insult",
+                LinkUrl = "/league-of-legends",
+                Rule = ConductRules.Hate,
+                Details = "Again",
+            },
+            _report);
         await DeleteAdAsync(Moderator);
         await Assert.ThrowsAsync<NotFoundException>(() => SendAsync(Ads(), Ad, KeycloakOf(Stranger), "Report"));
     }
@@ -198,12 +259,14 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
 
     private static Guid KeycloakOf(int player) => new(player, 0, 0, new byte[8]);
 
-    private Task DeletePostAsync(Guid caller) => SendAsync(new GamePostsService(_context, null!, this, Logger.None), Post, caller);
+    private Task DeletePostAsync(Guid caller) => SendAsync(PostService(), Post, caller);
+
+    private GamePostsService PostService() => new(_context, null!, this, this, Logger.None);
 
     private Task DeleteAdAsync(Guid caller) => SendAsync(Ads(), Ad, caller);
 
     private LfgAdsService Ads() => new(
-        _context, this, this, this, this, new MessageRules(Options.Create(new MessageRulesOptions())), Logger.None);
+        _context, this, this, this, this, new MessageRules(Options.Create(new MessageRulesOptions())), this, Logger.None);
 
     private Task PostAsync(string body) => Ads().HandleAsync(new BusMessage
     {
@@ -217,14 +280,22 @@ public sealed class MessageModerationTests : IPlatformModeratorsClient, IPlatfor
     private async Task<List<LfgAdSummaryDto>> ListAsync() => JsonSafe.Deserialize<List<LfgAdSummaryDto>>(
         await Ads().HandleAsync(new BusMessage { Type = BusServiceTypeEnum.DATA, Resource = "LfgAds", Action = "ListRecent" }))!;
 
-    private static Task<string> SendAsync(IBusService service, Guid publicId, Guid caller, string action = "Delete") => service.HandleAsync(new BusMessage
+    private static Task<string> SendAsync(IBusService service, Guid publicId, Guid caller, string action = "Delete", object? data = null) => service.HandleAsync(new BusMessage
     {
         Type = BusServiceTypeEnum.DATA,
         Resource = service.Resource,
         Action = action,
-        Data = JsonSafe.Serialize(new { publicId }),
+        Data = JsonSafe.Serialize(data ?? new { publicId, rule = ConductRules.Harassment, explanation = "Insults a player" }),
         Caller = new CallerIdentity { Subject = caller.ToString() },
     });
+
+    private void AssertNotice(string excerpt)
+    {
+        var notice = Assert.Single(_notices);
+        Assert.Equal(
+            ("league-of-legends", AuthorAccount, excerpt, ConductRules.Harassment, "Insults a player"),
+            (notice.Game, notice.AuthorPlatformUserPublicId, notice.Excerpt, notice.Rule, notice.Explanation));
+    }
 
     private void AddMember(int id, string rank)
     {
