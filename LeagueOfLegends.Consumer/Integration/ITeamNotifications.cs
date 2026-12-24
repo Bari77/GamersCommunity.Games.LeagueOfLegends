@@ -1,4 +1,5 @@
 using LeagueOfLegends.Consumer.Models;
+using LeagueOfLegends.Database.Models;
 
 namespace LeagueOfLegends.Consumer.Integration;
 
@@ -16,4 +17,9 @@ public interface ITeamNotifications
     /// Tells the applicant how their application was answered.
     /// </summary>
     Task OnApplicationReviewedAsync(TeamApplicationDto application, bool accepted, CancellationToken ct);
+
+    /// <summary>
+    /// Tells the new captain that the team is theirs, after the former one deleted their account.
+    /// </summary>
+    Task OnCaptaincyReceivedAsync(Team team, CancellationToken ct);
 }

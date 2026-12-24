@@ -1,4 +1,6 @@
 using System.Text.Json;
+using GamersCommunity.Core.AccountData;
+using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Tests;
 using LeagueOfLegends.Database.Context;
@@ -69,6 +71,59 @@ public class TeamLifecycleTests(ConsumerFixture consumer)
             await consumer.SendAsync(resource, "Delete", null, caller, created);
             Assert.Empty(Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player }, caller)));
         }
+    }
+
+    /// <summary>
+    /// The player leaves something in every table of the game, so that every foreign key is met on SQL Server.
+    /// </summary>
+    [IntegrationFact]
+    public async Task Deleted_account_takes_everything_but_the_team()
+    {
+        var (captain, captainId) = await LoadPlayerAsync();
+        var (coach, _) = await LoadPlayerAsync();
+        var (player, playerId) = await LoadPlayerAsync();
+        await consumer.SendAsync("Players", "Update", new
+        {
+            gameName = "Gone",
+            tagLine = "kr1",
+            idRegion = 4,
+            idPrimaryLane = MidLane,
+            secondaryLaneIds = new[] { JungleLane },
+            champions = new[] { new { idChampion = 2, kind = "main" } },
+        }, captain, captainId);
+        await consumer.SendAsync("Players", "Update", new { gameName = "Next", tagLine = "kr1", idRegion = 4 }, player, playerId);
+        var team = Id(await consumer.SendAsync("Teams", "Create", new { entitled = "Orphans", tag = "orp" }, captain));
+        var empty = Id(await consumer.SendAsync("Teams", "Create", new { entitled = "Emptied", tag = "emp" }, captain));
+        await JoinAsync(team, "coach", coach, captain);
+        await JoinAsync(team, "player", player, captain);
+        var kept = Id(await consumer.SendAsync("GamePosts", "Create", new { teamPublicId = team, body = "<p>kept</p>" }, player));
+        await consumer.SendAsync("GamePosts", "Moderate", new { publicId = kept, approve = true }, captain);
+        await consumer.SendAsync("GamePosts", "Create", new { teamPublicId = team, body = "<p>gone</p>" }, captain);
+        await consumer.SendAsync("TeamLinks", "Create", new { teamPublicId = empty, url = "https://example.test/1", label = "One" }, captain);
+        await consumer.SendAsync("LfgAds", "Create", new { body = "Orphans need a jungler", teamPublicId = team }, captain);
+        foreach (var resource in new[] { "PlayerPictures", "PlayerVideos", "PlayerStreams" })
+            await consumer.SendAsync(resource, "Create", new { url = "https://example.test/a", caption = "é", share = true }, captain);
+
+        var export = (await AccountDataAsync(AccountDataBus.ExportAction, captain)).GetRawText();
+        foreach (var expected in new[] { "Gone", "jungle", "Orphans", "gone", "need a jungler", "example.test" })
+            Assert.Contains(expected, export, StringComparison.Ordinal);
+        Assert.DoesNotContain("kept", export, StringComparison.Ordinal);
+        var led = (await AccountDataAsync(AccountDataBus.LeadershipsAction, captain)).EnumerateArray()
+            .ToDictionary(l => l.GetProperty("group").GetString()!, l => l.TryGetProperty("successor", out var next) ? next.GetString() : null);
+        Assert.Equal("Next", led["Orphans"]);
+        Assert.Null(led["Emptied"]);
+
+        await consumer.PublishUserDeletedAsync(captain, PlatformStub.UserOf(captain));
+
+        for (var attempt = 0; attempt < 50 && (await AccountDataAsync(AccountDataBus.ExportAction, captain)).ValueKind != JsonValueKind.Null; attempt++)
+            await Task.Delay(200);
+        Assert.Equal(JsonValueKind.Null, (await AccountDataAsync(AccountDataBus.ExportAction, captain)).ValueKind);
+        var sheet = await consumer.SendAsync("Teams", "Get", null, player, team);
+        Assert.Equal("captain", sheet.GetProperty("viewerRank").GetString());
+        Assert.Equal(2, sheet.GetProperty("members").GetArrayLength());
+        Assert.Equal([kept], Ids((await WallAsync(team)).GetProperty("items")));
+        await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Teams", "Get", publicId: empty));
+        await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Players", "Get", publicId: captainId));
     }
 
     [IntegrationFact]
@@ -175,6 +230,16 @@ public class TeamLifecycleTests(ConsumerFixture consumer)
         await LinkAsync(victim, null);
         await LinkAsync(attacker, PlatformStub.UserOf(victim));
         Assert.Equal(PlatformStub.UserOf(victim), PlatformUser(await consumer.SendAsync("Players", "Load", claim, victim)));
+    }
+
+    private Task<JsonElement> AccountDataAsync(string action, Guid caller) =>
+        consumer.SendAsync(AccountDataBus.Resource, action, caller: caller, type: BusServiceTypeEnum.INFRA);
+
+    private async Task JoinAsync(Guid team, string rank, Guid caller, Guid reviewer)
+    {
+        var application = Id(await consumer.SendAsync(
+            "TeamApplications", "Create", new { teamPublicId = team, message = "Hi", soughtRank = rank, idLane = rank == "player" ? JungleLane : (int?)null }, caller));
+        await consumer.SendAsync("TeamApplications", "Review", new { publicId = application, accept = true }, reviewer);
     }
 
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
