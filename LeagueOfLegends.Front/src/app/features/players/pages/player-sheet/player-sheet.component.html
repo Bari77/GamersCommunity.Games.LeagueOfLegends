@@ -1,101 +1,28 @@
-<section class="player-sheet gc-enter">
-    @if (sheet.value(); as player) {
-        <lol-player-hero [player]="player" />
-
-        @if (saveFailed()) {
-            <p class="player-sheet__error" role="alert" i18n="@@lol.player.layout.saveFailed">
-                Your layout could not be saved. Please try again.
-            </p>
-        }
-
-        @if (fieldSaveFailed()) {
-            <p class="player-sheet__error" role="alert" i18n="@@lol.player.field.saveFailed">
-                Your change could not be saved. Please try again.
-            </p>
-        }
-
-        <gc-widget-workspace
-            [workspace]="workspace()"
-            [catalog]="catalog"
-            [canEdit]="isOwner()"
-            [saving]="saving()"
-            [columns]="columns"
-            [rowHeight]="rowHeight"
-            [(editing)]="editing"
-            [(activePageId)]="activePageId"
-            [pageVisibilityOptions]="pageVisibilityOptions"
-            pageVisibilityLabel="Who can see this page"
-            i18n-pageVisibilityLabel="@@lol.player.page.visibility.label"
-            navLabel="Profile pages"
-            i18n-navLabel="@@lol.player.nav"
-            addPageLabel="New page"
-            i18n-addPageLabel="@@lol.player.page.add"
-            removePageLabel="Delete page"
-            i18n-removePageLabel="@@lol.player.page.remove"
-            moveUpLabel="Move up"
-            i18n-moveUpLabel="@@lol.player.page.moveUp"
-            moveDownLabel="Move down"
-            i18n-moveDownLabel="@@lol.player.page.moveDown"
-            addWidgetLabel="Add a widget"
-            i18n-addWidgetLabel="@@lol.player.widget.add"
-            editLabel="Edit"
-            i18n-editLabel="@@lol.player.layout.edit"
-            cancelLabel="Cancel"
-            i18n-cancelLabel="@@lol.player.layout.cancel"
-            saveLabel="Save"
-            i18n-saveLabel="@@lol.player.layout.save"
-            emptyPageLabel="This page has no widget yet."
-            i18n-emptyPageLabel="@@lol.player.page.empty"
-            hintLabel="Drag a widget by its header to move it, or grab its bottom-right corner to resize it."
-            i18n-hintLabel="@@lol.player.layout.hint"
-            newPageTitle="New page"
-            i18n-newPageTitle="@@lol.player.page.add"
-            settingsLabel="Configure this widget"
-            i18n-settingsLabel="@@lol.player.widget.settings"
-            editDataLabel="Edit data"
-            i18n-editDataLabel="@@lol.player.widget.editData"
-            removeWidgetLabel="Remove widget"
-            i18n-removeWidgetLabel="@@lol.player.widget.remove"
-            widgetTitleLabel="Widget title"
-            i18n-widgetTitleLabel="@@lol.player.widget.title.label"
-            widgetTitleHint="Leave empty to drop the header."
-            i18n-widgetTitleHint="@@lol.player.widget.title.hint"
-            doneLabel="Done"
-            i18n-doneLabel="@@lol.player.widget.done"
-            (save)="onSave($event)"
-        >
-            <lol-widget-template-host
-                [player]="player"
-                [options]="options.value() ?? null"
-                [isOwner]="isOwner()"
-                [editing]="editing()"
-                [savingField]="savingField()"
-                (saveField)="onSaveField($event)"
-            />
-        </gc-widget-workspace>
-    } @else if (sheet.error()) {
-        <p i18n="@@lol.player.notFound">LoL player sheet not found.</p>
-    } @else {
-        <header class="player-hero player-hero--skeleton" aria-busy="true">
-            <div class="player-hero__game">
-                <gc-skeleton width="3rem" height="3rem" radius="0.6rem" />
-                <div class="player-hero__game-text">
-                    <gc-skeleton width="5rem" height="0.65rem" />
-                    <gc-skeleton width="9rem" height="1rem" />
-                </div>
-            </div>
-            <div class="player-hero__identity">
-                <gc-skeleton width="3.5rem" height="3.5rem" shape="circle" />
-                <div class="player-hero__who">
-                    <gc-skeleton width="11rem" height="1.5rem" />
-                    <gc-skeleton width="8rem" height="0.85rem" />
-                </div>
-            </div>
-        </header>
-
-        <div class="player-sheet__workspace-skeleton" aria-busy="true">
-            <gc-skeleton width="12rem" height="2rem" radius="0.25rem" />
-            <gc-skeleton width="100%" height="18rem" radius="0.75rem" />
-        </div>
-    }
-</section>
+<gc-player-sheet
+    [publicId]="sheetId()"
+    [api]="players"
+    [catalog]="catalog"
+    [defaultLayout]="defaultLayout"
+    [columns]="columns"
+    [rowHeight]="rowHeight"
+    [pageVisibilityOptions]="pageVisibilityOptions"
+    [labels]="labels"
+>
+    <ng-template
+        [gcPlayerSheetWidgets]="players"
+        let-player
+        let-isOwner="isOwner"
+        let-editing="editing"
+        let-savingField="savingField"
+        let-saveField="saveField"
+    >
+        <lol-widget-template-host
+            [player]="player"
+            [options]="options.value() ?? null"
+            [isOwner]="isOwner"
+            [editing]="editing"
+            [savingField]="savingField"
+            (saveField)="saveField($event)"
+        />
+    </ng-template>
+</gc-player-sheet>

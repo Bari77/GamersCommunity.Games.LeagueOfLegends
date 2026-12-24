@@ -1,16 +1,16 @@
 <gc-lfg-chat
     [title]="title()"
-    [messages]="viewMessages()"
+    [messages]="store.viewMessages()"
     [loading]="store.waiting()"
     [loadingOlder]="store.loadingOlder()"
     [hasMore]="store.hasMore()"
     [isLive]="realtime.isLive() && !store.waiting()"
     [offlineMessage]="store.waiting() ? realtime.connectingMessage : realtime.offlineMessage"
     [offlineConnecting]="store.waiting()"
-    [composerState]="composerState()"
+    [composerState]="store.composerState()"
     [cooldownSeconds]="store.cooldownSeconds()"
     [showPosterPicker]="isTeamRecruitment() && store.canPost()"
-    [posterOptions]="posterOptions()"
+    [posterOptions]="store.posters()"
     [selectedPosterId]="store.postingAs()"
     [canDelete]="store.canDelete()"
     [canDeleteOwn]="true"
@@ -21,7 +21,7 @@
     (requestOlder)="onRequestOlder()"
     (removeClick)="store.remove($event.publicId)"
     (reportClick)="store.report($event.publicId)"
-    (selectPoster)="store.selectTeam($event)"
+    (selectPoster)="store.selectPoster($event)"
 >
     @if (store.publishError(); as code) {
         <p gcLfgChatPublishError class="gc-lfg-chat__muted" role="alert">

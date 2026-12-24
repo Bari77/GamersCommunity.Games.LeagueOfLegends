@@ -1,16 +1,6 @@
-export interface LfgMessageDto {
-    publicId: string;
-    kind: string;
-    body: string;
-    senderNickname: string;
-    senderDiscriminator: string;
-    creationDate: string;
-    expiresAt: string;
-    /** Such a message comes without its text or its author. */
-    isDeleted?: boolean;
-    playerPublicId: string;
-    platformUserPublicId: string;
-    senderAvatarUrl?: string;
+import { LfgAdDto } from "@gamerscommunity-dev/gc-widgets";
+
+export interface LfgMessageDto extends LfgAdDto {
     regionCode?: string | null;
     laneCode?: string | null;
     teamPublicId?: string | null;

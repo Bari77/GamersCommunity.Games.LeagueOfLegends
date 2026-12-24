@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, resource, signal } from "@angular/
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, ParamMap, Router, RouterLink } from "@angular/router";
+import { SearchParamUtils } from "@gamerscommunity-dev/gc-sdk";
 import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { LOL_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
@@ -47,28 +48,6 @@ const TIER_ORDER = [
 
 function readScope(value: string | null): SearchScope {
     return SCOPES.includes(value as SearchScope) ? (value as SearchScope) : "all";
-}
-
-function readNumber(value: string | null): number | null {
-    if (value === null || value.trim() === "") {
-        return null;
-    }
-
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
-function readPositive(value: string | null): number | null {
-    const parsed = readNumber(value);
-    return parsed !== null && parsed > 0 ? parsed : null;
-}
-
-function coercePositive(value: number | string | null): number | null {
-    if (typeof value === "number") {
-        return Number.isFinite(value) && value > 0 ? value : null;
-    }
-
-    return readPositive(value);
 }
 
 function readTier(value: string | null): string | null {
@@ -273,7 +252,7 @@ export class GlobalSearchComponent {
     }
 
     protected setMinMembers(value: number | string | null): void {
-        this.patchCriteria({ members: coercePositive(value) });
+        this.patchCriteria({ members: SearchParamUtils.positive(value) });
     }
 
     protected setOpenRoster(value: string | null): void {
@@ -372,11 +351,11 @@ export class GlobalSearchComponent {
         return {
             query: params.get("q") ?? "",
             scope: readScope(params.get("type")),
-            idRegion: readNumber(params.get("region")),
-            idLane: readNumber(params.get("lane")),
-            idMissingLane: readNumber(params.get("need")),
+            idRegion: SearchParamUtils.number(params.get("region")),
+            idLane: SearchParamUtils.number(params.get("lane")),
+            idMissingLane: SearchParamUtils.number(params.get("need")),
             minSoloTier: readTier(params.get("tier")),
-            minMembers: readPositive(params.get("members")),
+            minMembers: SearchParamUtils.positive(params.get("members")),
             openRoster: params.get("open") === "yes",
             lookingForTeam: params.get("lft") === "yes",
         };

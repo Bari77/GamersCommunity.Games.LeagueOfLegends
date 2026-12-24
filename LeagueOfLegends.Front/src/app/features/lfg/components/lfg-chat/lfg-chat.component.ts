@@ -3,16 +3,12 @@ import {
     LfgChatComponent as GcLfgChatComponent,
     LfgChatNeedsSheetDirective,
     LfgChatPublishErrorDirective,
-    LfgChatComposerState,
     LfgChatLabels,
-    LfgChatMessage as GcLfgChatMessage,
-    LfgChatPosterOption,
 } from "@gamerscommunity-dev/gc-widgets";
-import { LFG_KIND_TEAM, LfgKind, LfgMessage } from "@features/lfg/models/lfg-message.model";
+import { LFG_KIND_TEAM, LfgKind } from "@features/lfg/models/lfg-message.model";
 import { LfgChatStore } from "@features/lfg/stores/lfg-chat.store";
 import { LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
 import { CreateSheetWallComponent } from "@shared/components/create-sheet-wall/create-sheet-wall.component";
-import { gameTerm } from "@shared/pipes/game-term.pipe";
 
 @Component({
     standalone: true,
@@ -62,47 +58,6 @@ export class LfgChatComponent implements OnInit, OnDestroy {
             : $localize`:@@lol.home.lfg.label:Looking for group`,
     );
 
-    protected readonly viewMessages = computed((): GcLfgChatMessage[] => {
-        const sessionId = this.store.session()?.publicId;
-        const playerId = this.store.playerPublicId();
-        return this.store.messages().map((message) => this.toViewMessage(message, sessionId, playerId));
-    });
-
-    protected readonly posterOptions = computed((): LfgChatPosterOption[] =>
-        this.store.postableTeams().map((team) => ({
-            publicId: team.publicId,
-            handleLabel: team.handleLabel(),
-        })),
-    );
-
-    protected readonly composerState = computed((): LfgChatComposerState => {
-        if (this.store.loading()) {
-            return "hidden";
-        }
-        if (this.store.isMuted()) {
-            return "muted";
-        }
-        if (this.store.hasNoPostableTeam()) {
-            return "noPoster";
-        }
-        if (this.store.canPost() && this.store.cooldownSeconds() > 0) {
-            return "cooldown";
-        }
-        if (this.store.canSend()) {
-            return "ready";
-        }
-        if (this.store.canPost() && this.isTeamRecruitment()) {
-            return "pickPoster";
-        }
-        if (this.store.needsSheet()) {
-            return "needsSheet";
-        }
-        if (!this.store.canPost()) {
-            return "login";
-        }
-        return "hidden";
-    });
-
     public async ngOnInit(): Promise<void> {
         await this.store.init(this.kind());
     }
@@ -121,48 +76,5 @@ export class LfgChatComponent implements OnInit, OnDestroy {
 
     protected onRequestOlder(): void {
         void this.store.loadOlder();
-    }
-
-    private messageAvatar(message: LfgMessage): string {
-        const session = this.store.session();
-        if (session && message.platformUserPublicId === session.publicId && session.avatarUrl) {
-            return session.avatarUrl;
-        }
-        return message.senderAvatarUrl;
-    }
-
-    private toViewMessage(
-        message: LfgMessage,
-        sessionId: string | null | undefined,
-        playerId: string | null | undefined,
-    ): GcLfgChatMessage {
-        let senderLink: unknown[] | null = null;
-        if (message.isTeamAd() && message.teamPublicId) {
-            senderLink = ["/league-of-legends/teams", message.teamPublicId];
-        } else if (message.playerPublicId) {
-            senderLink = ["/league-of-legends/players", message.playerPublicId];
-        }
-
-        const metaParts: string[] = [];
-        if (message.regionCode) {
-            metaParts.push(gameTerm(message.regionCode));
-        }
-        if (message.laneCode) {
-            metaParts.push(gameTerm(message.laneCode));
-        }
-
-        return {
-            publicId: message.publicId,
-            body: message.body,
-            creationDate: message.creationDate,
-            handleLabel: message.handleLabel(),
-            initial: message.initial(),
-            isMine: message.isMine(sessionId, playerId),
-            isDeleted: message.isDeleted,
-            isReported: this.store.isReported(message.publicId),
-            avatarUrl: message.isTeamAd() ? null : this.messageAvatar(message) || null,
-            metaParts: metaParts.length ? metaParts : undefined,
-            senderLink,
-        };
     }
 }

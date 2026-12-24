@@ -1,7 +1,7 @@
 import { fakeAsync, flushMicrotasks, TestBed, tick } from "@angular/core/testing";
 import * as signalR from "@microsoft/signalr";
-import { LFG_CONNECT_TIMEOUT_MS, LfgRealtimeService } from "./lfg-realtime.service";
-import { LfgRealtimeHandler } from "./lfg-realtime-handler";
+import { LFG_CONNECT_TIMEOUT_MS, LfgRealtimeHandler } from "@gamerscommunity-dev/gc-widgets";
+import { LfgRealtimeService } from "./lfg-realtime.service";
 
 class FakeConnection {
     public state = signalR.HubConnectionState.Disconnected;
