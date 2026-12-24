@@ -4,6 +4,7 @@ import {
     EntityWallComposerDirective,
     EntityWallEditDirective,
     EntityWallLabels,
+    EntityWallRemoval,
 } from "@gamerscommunity-dev/gc-widgets";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { TeamPostFormComponent } from "@features/teams/components/team-post-form/team-post-form.component";
@@ -84,8 +85,8 @@ export class TeamWallComponent implements OnInit {
         }
     }
 
-    protected async remove(post: { publicId: string }): Promise<void> {
-        if (await this.store.remove(post.publicId)) {
+    protected async remove({ post, reason }: EntityWallRemoval): Promise<void> {
+        if (await this.store.remove(post.publicId, reason)) {
             this.moderated.emit();
         }
     }

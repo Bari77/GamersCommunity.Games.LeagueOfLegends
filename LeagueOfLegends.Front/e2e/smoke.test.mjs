@@ -36,7 +36,7 @@ before(async () => {
     origin = `http://localhost:${server.address().port}`;
     browser = await chromium.launch({
         executablePath: process.env.CHROME_BIN,
-        // Nothing but this test answers: avatars and fonts hosted elsewhere must not decide the result.
+        // Nothing but this test answers: avatars hosted elsewhere must not decide the result.
         args: ["--no-sandbox", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
     });
 });
@@ -120,6 +120,19 @@ async function pickInMenu(page, message, entry) {
     await page.locator("nb-popover").getByRole("button", { name: entry }).click();
 }
 
+/** Picks the rule in the dialog, and answers the request the page sends. */
+async function answerDialog(page, action, { text, submit }) {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: "Private information" }).check();
+    if (text) {
+        assert.equal(await dialog.getByRole("button", { name: submit }).isDisabled(), true);
+        await dialog.getByRole("textbox").fill(text);
+    }
+    const sent = page.waitForRequest((request) => request.url().endsWith(action));
+    await dialog.getByRole("button", { name: submit }).click();
+    return (await sent).postDataJSON();
+}
+
 test("Only a moderator can delete the messages of a public chat", async (t) => {
     const player = await open(t, "en-US/league-of-legends");
     await player
@@ -132,10 +145,14 @@ test("Only a moderator can delete the messages of a public chat", async (t) => {
     const page = await open(t, "en-US/league-of-legends?moderator");
     const message = page.locator("gc-lfg-chat article", { hasText: "Jungle main LF duo mid" });
     await pickInMenu(page, message, "Delete");
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await page.locator("nb-popover").waitFor({ state: "detached" });
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
     await pickInMenu(page, message, "Delete");
-    await page.getByRole("button", { name: "Confirm" }).click();
+    const sent = await answerDialog(page, "/LfgAds/actions/Delete", {
+        text: "Shares a phone number",
+        submit: "Delete and tell the author",
+    });
+    assert.deepEqual([sent.rule, sent.explanation], ["privacy", "Shares a phone number"]);
     await message.waitFor({ state: "detached" });
     await page.locator("gc-lfg-chat").getByText("Message deleted by a moderator").waitFor();
     assert.deepEqual(page.errors, []);
@@ -145,7 +162,8 @@ test("A player reports a chat message, once", async (t) => {
     const page = await open(t, "en-US/league-of-legends");
     const message = page.locator("gc-lfg-chat article", { hasText: "Jungle main LF duo mid" });
     await pickInMenu(page, message, "Report");
-    await page.getByRole("button", { name: "Confirm" }).click();
+    const sent = await answerDialog(page, "/LfgAds/actions/Report", { submit: "Send the report" });
+    assert.equal(sent.rule, "privacy");
     await page.locator("nb-popover").waitFor({ state: "detached" });
     await message.getByRole("button", { name: /^Actions/ }).click();
     assert.equal(await page.locator("nb-popover").getByRole("button", { name: "Reported" }).isDisabled(), true);
@@ -186,6 +204,11 @@ test("A moderator deletes a post from the wall of a team they are not in", async
     await page.getByRole("button", { name: "Wall" }).click();
     const post = page.locator("gc-entity-wall li", { hasText: "Tryout custom games Thursday" });
     await post.getByRole("button", { name: "Delete" }).click();
+    const sent = await answerDialog(page, "/GamePosts/actions/Delete", {
+        text: "Shares a phone number",
+        submit: "Delete and tell the author",
+    });
+    assert.deepEqual([sent.rule, sent.explanation], ["privacy", "Shares a phone number"]);
     await post.waitFor({ state: "detached" });
     assert.equal(await page.getByText("Awaiting review").count(), 0);
     assert.deepEqual(page.errors, []);

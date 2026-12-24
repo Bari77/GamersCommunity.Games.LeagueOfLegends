@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
+import { ConductReason } from "@gamerscommunity-dev/gc-ui";
 import { GamePost } from "@features/teams/models/game-post.model";
 import { GamePostsService } from "@features/teams/services/game-posts.service";
 import { firstValueFrom } from "rxjs";
@@ -152,10 +153,16 @@ export class TeamWallStore {
         }
     }
 
-    public async remove(publicId: string): Promise<boolean> {
+    /** The reason goes to the author, when someone else deletes the post. */
+    public async remove(publicId: string, reason: ConductReason | null): Promise<boolean> {
         this.$errorCode.set(null);
         try {
-            await firstValueFrom(this.gamePosts.remove({ publicId }));
+            await firstValueFrom(
+                this.gamePosts.remove({
+                    publicId,
+                    ...(reason ? { rule: reason.rule, explanation: reason.text } : {}),
+                }),
+            );
             this.$posts.update((current) => current.filter((item) => item.publicId !== publicId));
             this.$pending.update((current) => current.filter((item) => item.publicId !== publicId));
             return true;

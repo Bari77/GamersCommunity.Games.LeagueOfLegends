@@ -1,0 +1,12 @@
+{
+    "lol": {
+        "embed": {
+            "always": "Toujours charger {provider} sur cet appareil",
+            "askAgain": "Redemander avant de charger {provider}",
+            "heading": "Vidéo {provider}",
+            "notice": "La lancer envoie votre adresse IP à {provider}, qui peut déposer des traceurs.",
+            "play": "Lire la vidéo",
+            "policy": "Ses règles"
+        }
+    }
+}

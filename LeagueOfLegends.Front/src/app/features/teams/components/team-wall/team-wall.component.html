@@ -4,6 +4,7 @@
     [canPublish]="canPublish()"
     [canModerate]="canModerate()"
     [canDeleteAny]="membership.isModerator()"
+    [askReason]="true"
     [playerPublicId]="playerPublicId()"
     [loading]="store.loading()"
     [loadingPending]="store.loadingPending()"
@@ -14,7 +15,7 @@
     [labels]="labels"
     (loadMoreClick)="store.loadMore()"
     (moderateClick)="moderate($event)"
-    (removeClick)="remove($event)"
+    (removeDecision)="remove($event)"
     (editStart)="onEditStart()"
 >
     <lol-team-post-form

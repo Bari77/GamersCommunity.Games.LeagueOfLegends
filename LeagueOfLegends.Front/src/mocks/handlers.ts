@@ -47,8 +47,8 @@ import {
 import { pageByCursor } from "./catalog/search-page";
 import { mockTeamLinks, mockTeamPosts } from "./catalog/team-wall";
 import { TeamWallRequestDto } from "@features/teams/dto/team-wall-request.dto";
+import { GamePostDeleteRequestDto } from "@features/teams/dto/game-post-delete-request.dto";
 import { GamePostUpdateRequestDto } from "@features/teams/dto/game-post-update-request.dto";
-import { GamePostTargetRequestDto } from "@features/teams/dto/game-post-target-request.dto";
 import { GamePostModerateRequestDto } from "@features/teams/dto/game-post-moderate-request.dto";
 import { GamePostCreateRequestDto } from "@features/teams/dto/game-post-create-request.dto";
 import { TeamLinkUpdateRequestDto } from "@features/teams/dto/team-link.dto";
@@ -509,7 +509,7 @@ export const handlers = [
         return HttpResponse.json(teamPosts.find((item) => item.publicId === body.publicId));
     }),
     http.post(`${gamePostsUrl}/actions/Delete`, async ({ request }) => {
-        const body = (await request.json()) as GamePostTargetRequestDto;
+        const body = (await request.json()) as GamePostDeleteRequestDto;
         teamPosts = teamPosts.filter((item) => item.publicId !== body.publicId);
         return HttpResponse.json({ publicId: body.publicId });
     }),

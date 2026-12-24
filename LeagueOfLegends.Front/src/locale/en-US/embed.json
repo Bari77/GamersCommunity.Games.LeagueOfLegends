@@ -1,0 +1,12 @@
+{
+    "lol": {
+        "embed": {
+            "always": "Always load {provider} on this device",
+            "askAgain": "Ask again before loading {provider}",
+            "heading": "{provider} video",
+            "notice": "Playing it sends your IP address to {provider}, which may set trackers.",
+            "play": "Play the video",
+            "policy": "Its rules"
+        }
+    }
+}

@@ -1,8 +1,8 @@
 import { Injectable } from "@angular/core";
+import { GamePostDeleteRequestDto } from "@features/teams/dto/game-post-delete-request.dto";
 import { GamePostDto } from "@features/teams/dto/game-post.dto";
 import { TeamWallRequestDto } from "@features/teams/dto/team-wall-request.dto";
 import { GamePostUpdateRequestDto } from "@features/teams/dto/game-post-update-request.dto";
-import { GamePostTargetRequestDto } from "@features/teams/dto/game-post-target-request.dto";
 import { GamePostModerateRequestDto } from "@features/teams/dto/game-post-moderate-request.dto";
 import { GamePostCreateRequestDto } from "@features/teams/dto/game-post-create-request.dto";
 import { GamePost } from "@features/teams/models/game-post.model";
@@ -36,7 +36,7 @@ export class GamePostsService extends BaseService {
         return this.post<GamePostDto, GamePost>(GamePost, "actions/Moderate", request);
     }
 
-    public remove(request: GamePostTargetRequestDto): Observable<void> {
+    public remove(request: GamePostDeleteRequestDto): Observable<void> {
         return this.postVoid("actions/Delete", request);
     }
 }

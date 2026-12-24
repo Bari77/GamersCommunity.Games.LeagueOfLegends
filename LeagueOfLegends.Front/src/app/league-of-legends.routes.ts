@@ -2,6 +2,10 @@
 
 import { Routes } from "@angular/router";
 import { provideGameRemoteKernel } from "@gamerscommunity-dev/gc-sdk";
+import { CONDUCT_LABELS } from "@gamerscommunity-dev/gc-ui";
+import { EMBED_LABELS } from "@gamerscommunity-dev/gc-widgets";
+import { conductLabels } from "@core/constants/conduct-labels";
+import { embedLabels } from "@core/constants/embed-labels";
 import { LOL_GAME_ID, LOL_GAME_URL } from "@core/constants/game.constants";
 import { HomeFeedService } from "@features/home/services/home-feed.service";
 import { LfgChatService } from "@features/lfg/services/lfg-chat.service";
@@ -13,6 +17,7 @@ import { TeamApplicationsService } from "@features/teams/services/team-applicati
 import { TeamLinkService } from "@features/teams/services/team-link.service";
 import { TeamsService } from "@features/teams/services/teams.service";
 import { environment } from "../environments/environment";
+import { GameLayoutComponent } from "./pages/game-layout/game-layout.component";
 import { HomeContainerComponent } from "./pages/home-container/home-container.component";
 
 /**
@@ -33,6 +38,8 @@ const lolRemoteProviders = [
         },
         playerSheetApi: PlayersService,
     }),
+    { provide: CONDUCT_LABELS, useFactory: conductLabels },
+    { provide: EMBED_LABELS, useFactory: embedLabels },
     HomeFeedService,
     PlayersService,
     TeamsService,
@@ -61,6 +68,7 @@ function redirectToSearch(type: string) {
 export const leagueOfLegendsRoutes: Routes = [
     {
         path: "",
+        component: GameLayoutComponent,
         providers: lolRemoteProviders,
         children: [
             { path: "", component: HomeContainerComponent },

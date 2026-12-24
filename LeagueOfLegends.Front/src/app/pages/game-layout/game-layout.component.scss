@@ -1,0 +1,13 @@
+:host {
+    display: block;
+}
+
+.game-layout__notice {
+    max-width: 60rem;
+    margin: 2.5rem auto 0;
+    padding: 0 1rem;
+    color: var(--text-hint-color, #a7a7c5);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    text-align: center;
+}
