@@ -1,3 +1,4 @@
+using GamersCommunity.Core.AccountData;
 using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
@@ -48,6 +49,7 @@ public class Program
                     .WithScopedLifetime());
                 services.AddScoped<HealthService>();
                 services.AddGameStats<GameStatsProvider>();
+                services.AddAccountData<AccountDataProvider>();
                 services.AddHostedService<PlatformEventsSubscriber>();
                 services.AddGameRegistration(context.Configuration);
                 services.AddOutbox<LeagueOfLegendsDbContext>();

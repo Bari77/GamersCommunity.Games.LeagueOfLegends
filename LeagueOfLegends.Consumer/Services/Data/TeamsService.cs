@@ -613,12 +613,7 @@ public class TeamsService(LeagueOfLegendsDbContext context, ITeamWhispers whispe
             throw new BadRequestException("CONFIRMATION_MISMATCH", "Type the team handle to confirm");
 
         var publicId = team.PublicId;
-        _context.TeamApplications.RemoveRange(await _context.TeamApplications.Where(a => a.IdTeam == team.Id).ToListAsync(ct));
-        _context.GamePosts.RemoveRange(await _context.GamePosts.Where(p => p.IdTeam == team.Id).ToListAsync(ct));
-        _context.LfgAds.RemoveRange(await _context.LfgAds.Where(a => a.IdTeam == team.Id).ToListAsync(ct));
-        _context.TeamLinks.RemoveRange(await _context.TeamLinks.Where(l => l.IdTeam == team.Id).ToListAsync(ct));
-        _context.TeamMembers.RemoveRange(await _context.TeamMembers.Where(m => m.IdTeam == team.Id).ToListAsync(ct));
-        _context.Teams.Remove(team);
+        await TeamRemoval.StageAsync(_context, team, ct);
         await _context.SaveChangesAsync(ct);
         await whispers.OnDisbandedAsync(publicId, ct);
         return new TeamDisbandResult { PublicId = publicId, Handle = handle };

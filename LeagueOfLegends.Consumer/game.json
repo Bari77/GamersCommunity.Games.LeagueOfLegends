@@ -32,6 +32,11 @@
       "key": "team_application_reviewed",
       "label": { "en": "Answers to my applications", "fr": "Réponses à mes candidatures" },
       "description": { "en": "A team accepts or declines your application.", "fr": "Une équipe accepte ou refuse votre candidature." }
+    },
+    {
+      "key": "team_captaincy",
+      "label": { "en": "Teams handed to me", "fr": "Équipes qui me sont confiées" },
+      "description": { "en": "The captain of your team leaves the site and you take over.", "fr": "Le capitaine de votre équipe quitte le site et vous prenez la relève." }
     }
   ]
 }

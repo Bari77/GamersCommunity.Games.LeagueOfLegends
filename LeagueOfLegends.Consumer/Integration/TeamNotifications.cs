@@ -13,6 +13,7 @@ public sealed class TeamNotifications(LeagueOfLegendsDbContext context, IGameNot
 {
     public const string ApplicationReceived = "team_application";
     public const string ApplicationReviewed = "team_application_reviewed";
+    public const string CaptaincyReceived = "team_captaincy";
 
     /// <summary>
     /// Ranks that may review an application (see <c>TeamApplicationsService</c>).
@@ -81,4 +82,33 @@ public sealed class TeamNotifications(LeagueOfLegendsDbContext context, IGameNot
                 Path = $"/teams/{application.TeamPublicId}",
             },
             ct);
+
+    public async Task OnCaptaincyReceivedAsync(Team team, CancellationToken ct)
+    {
+        var captain = await context.Players.AsNoTracking()
+            .Where(p => p.Id == team.IdCaptain)
+            .Select(p => p.PlatformUserPublicId)
+            .FirstOrDefaultAsync(ct);
+        if (captain is not { } recipient)
+            return;
+
+        await notifier.NotifyAsync(
+            new GameNotification
+            {
+                Kind = CaptaincyReceived,
+                Recipients = [recipient],
+                Title = new Dictionary<string, string>
+                {
+                    ["en"] = $"You now lead {team.Entitled}",
+                    ["fr"] = $"Vous dirigez maintenant {team.Entitled}",
+                },
+                Body = new Dictionary<string, string>
+                {
+                    ["en"] = "The former captain deleted their account. You are the new captain.",
+                    ["fr"] = "L'ancien capitaine a supprimé son compte. Vous êtes le nouveau capitaine.",
+                },
+                Path = $"/teams/{team.PublicId}",
+            },
+            ct);
+    }
 }
